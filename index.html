@@ -4670,7 +4670,7 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
         <div style="font-size:9.5px;font-weight:800;letter-spacing:.14em;color:rgba(255,255,255,.5)">{{ cd.comp }}</div>
         <div style="display:flex;align-items:center;gap:9px;margin-top:4px">
           <sc-if value="{{ cd.hasCrest }}" hint-placeholder-val="{{ false }}">
-            <span role="img" aria-label="{{ cd.crestLabel }}" style="flex:none;width:38px;height:38px;background-image:{{ cd.crestBg }};background-size:contain;background-position:center;background-repeat:no-repeat;filter:grayscale(1) contrast(.92) brightness(1.06);opacity:.62"></span>
+            <span role="img" aria-label="{{ cd.crestLabel }}" style="flex:none;width:38px;height:38px;background-image:{{ cd.crestBg }};background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 1px 2px rgba(3,7,14,.6))"></span>
           </sc-if>
           <span style="flex:1;min-width:0;font-size:18px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ cd.opp }}</span>
           <span style="flex:none;font-size:9.5px;font-weight:800;letter-spacing:.08em;color:{{ cd.haC }};transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">{{ cd.ha }}</span>
@@ -7429,13 +7429,6 @@ class Component extends DCLogic {
     var msAll = ms.slice();
     if(this.state.calMonth){ ms = ms.filter(function(x){ return String(x.k)===String(self.state.calMonth); }); }
     var today=new Date();
-    function seal(m){
-      var oc=self.outcome(m);
-      if(oc) return {g:{win:"勝",draw:"分",lose:"敗"}[oc], c:{win:"#d8a838",draw:"#5f7f88",lose:"#9c4a4a"}[oc]};
-      var s=(rec[m.id]||{}).s;
-      if(s) return {g:self.STATUS_GLYPH[s], c:self.STATUS_COLOR[s]};
-      return {g:"未", c:"rgba(255,255,255,.30)"};
-    }
     var months = ms.map(function(cm){
       var byDay={};
       all.forEach(function(m){
@@ -7512,7 +7505,9 @@ class Component extends DCLogic {
     if(this.state.calId){
       var m=all.filter(function(x){return x.id===self.state.calId;})[0];
       if(m){
-        var r=rec[m.id]||{}, sl=seal(m);
+        var r=rec[m.id]||{};
+        /* 詳細の判子は結果（勝敗）ではなく参戦状況を表す（結果は「結果」行に出す） */
+        var sl = r.s ? {g:this.STATUS_GLYPH[r.s], c:this.STATUS_COLOR[r.s]} : {g:"未", c:"rgba(255,255,255,.30)"};
         var tl=this.tList(r);
         var oc=this.outcome(m);
         var cf=this.crestFor(m);
