@@ -2406,24 +2406,9 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
         : { data:null, error:null };
     }).then(function(res){
       if(res && res.error) throw res.error;
-      var contribs = (cfg && cfg.buildContributions) ? cfg.buildContributions() : [];
-      if(!contribs.length) return { data:null, error:null };
-      var nowIso = new Date().toISOString();
-      var rowsC = contribs.map(function(c){
-        return { user_id:user.id, season_id:c.season_id, payload:c.payload, updated_at:nowIso };
-      });
-      return sb.from("pref_contributions").upsert(rowsC, { onConflict:"user_id,season_id" }).then(function(r){
-        var keep = rowsC.map(function(x){ return '"'+x.season_id+'"'; }).join(",");
-        return sb.from("pref_contributions").delete().eq("user_id", user.id)
-          .not("season_id","in","("+keep+")").then(function(){ return r; }, function(){ return r; });
-      });
-    }).then(function(res2){
-      if(res2 && res2.error) console.warn("[community]", res2.error);
-      var gid = (cfg && cfg.activeGroupId) ? cfg.activeGroupId() : "";
-      if(!gid) return { data:null, error:null };
-      return writeMyPlans(gid);
+      return pushShared();
     }).then(function(res3){
-      if(res3 && res3.error) console.warn("[group]", res3.error);
+      if(res3 && res3.error) console.warn("[shared]", res3.error);
       busy = false;
       var now = Date.now();
       lsSet("vegalta-last-sync", String(now));
@@ -2500,127 +2485,44 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     }).catch(function(e){ return e.message || String(e); });
   }
 
-  function fetchCommunity(seasonId){
-    if(!sb) return Promise.resolve({error:"未接続"});
-    var p = { p_season_id: (seasonId && seasonId!=="__all") ? seasonId : null };
-    return Promise.all([sb.rpc("community_pref_stats", p), sb.rpc("community_totals", p)]).then(function(rs){
-      var a=rs[0], b=rs[1];
-      if(a.error) return { error:a.error.message||"集計取得に失敗" };
-      if(b.error) return { error:b.error.message||"集計取得に失敗" };
-      return { prefs:a.data||[], totals:(b.data&&b.data[0])||{total_users:0,total_spend:0,total_visits:0} };
-    }).catch(function(e){ return { error:String(e&&e.message||e) }; });
+  /* みんなの参戦予定：自分の表示名と、参戦状況＋移動・宿泊の計画を共有する */
+  function setProfile(name){
+    if(!sb || !user || !name) return Promise.resolve({skipped:true});
+    return sb.from("profiles").upsert({user_id:user.id, display_name:String(name).slice(0,40), updated_at:new Date().toISOString()}, {onConflict:"user_id"})
+      .then(function(r){ return r && r.error ? {error:r.error.message} : {ok:true}; });
   }
-
-  function createGroup(name, nick){
+  function pushShared(){
     if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    return sb.rpc("create_group", {p_name:name, p_nickname:nick}).then(function(res){
-      if(res.error) return { error:res.error.message };
-      var row=(res.data&&res.data[0])||{};
-      return { group_id:row.group_id, invite_code:row.invite_code };
-    });
-  }
-  function joinGroup(code, nick){
-    if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    return sb.rpc("join_group", {p_code:code, p_nickname:nick}).then(function(res){
-      return res.error ? { error:res.error.message } : { group_id:res.data };
-    });
-  }
-  function myGroups(){
-    if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    return sb.from("group_members").select("group_id, nickname, groups(name, invite_code, created_by)")
-      .eq("user_id", user.id).then(function(res){
-        if(res.error) return { error:res.error.message };
-        var seen={}, out=[];
-        (res.data||[]).forEach(function(r){
-          if(!r || !r.group_id || seen[r.group_id]) return;
-          seen[r.group_id]=true;
-          out.push({ group_id:r.group_id, nickname:r.nickname,
-            name:(r.groups&&r.groups.name)||"(名称不明)",
-            invite_code:(r.groups&&r.groups.invite_code)||"",
-            is_owner:!!(r.groups && r.groups.created_by===user.id) });
-        });
-        return { groups: out };
-      });
-  }
-  function groupMembers(gid){
-    if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    if(!gid) return Promise.resolve({members:[]});
-    return sb.from("group_members").select("user_id, nickname, groups(created_by)")
-      .eq("group_id", gid).then(function(res){
-        if(res.error) return { error:res.error.message };
-        var seen={}, out=[];
-        (res.data||[]).forEach(function(r){
-          if(!r || !r.user_id || seen[r.user_id]) return;
-          seen[r.user_id]=true;
-          out.push({ user_id:r.user_id, nickname:r.nickname||"(名前未設定)",
-            is_me:r.user_id===user.id, is_owner:!!(r.groups && r.groups.created_by===r.user_id) });
-        });
-        out.sort(function(a,b){
-          if(a.is_me!==b.is_me) return a.is_me?-1:1;
-          if(a.is_owner!==b.is_owner) return a.is_owner?-1:1;
-          return String(a.nickname).localeCompare(String(b.nickname),"ja");
-        });
-        return { members: out };
-      });
-  }
-  function groupPlans(gid){
-    if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    return sb.rpc("group_plans", {p_group_id:gid}).then(function(res){
-      return res.error ? { error:res.error.message } : { rows:res.data||[] };
-    });
-  }
-  function updateNickname(nick){
-    if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    return sb.from("group_members").update({nickname:nick}).eq("user_id", user.id)
-      .then(function(res){ return res.error ? {error:res.error.message} : {ok:true}; });
-  }
-  function renameGroup(gid, name){
-    if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    var nm=String(name||"").trim().slice(0,30);
-    if(!nm) return Promise.resolve({error:"グループ名を入力してください"});
-    return sb.from("groups").update({name:nm}).eq("id",gid).eq("created_by",user.id).select("id,name")
-      .then(function(res){
-        if(res.error) return { error:res.error.message };
-        if(!res.data || !res.data.length) return { error:"グループ名を変更できませんでした。作成者のみ変更できます" };
-        return { ok:true, name:(res.data[0]&&res.data[0].name)||nm };
-      });
-  }
-  function leaveGroup(gid){
-    if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    return sb.rpc("leave_group", {p_group_id:gid}).then(function(res){
-      return res.error ? {error:res.error.message} : {ok:true};
-    });
-  }
-  function deleteGroup(gid){
-    if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    return sb.rpc("delete_group", {p_group_id:gid}).then(function(res){
-      return res.error ? {error:res.error.message} : {ok:true};
-    });
-  }
-  function writeMyPlans(gid){
-    if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    var plans = (cfg && cfg.buildMyPlans) ? cfg.buildMyPlans() : [];
+    var plans = (cfg && cfg.buildSharedPlans) ? cfg.buildSharedPlans() : null;
+    if(!plans) return Promise.resolve({skipped:true});
     var anyLocal = false;
     ((cfg&&cfg.seasons)||[]).forEach(function(s){
       var raw = ls(s.key);
       if(raw){ try{ var o=JSON.parse(raw); for(var k in o){ if(o.hasOwnProperty(k)){ anyLocal=true; break; } } }catch(e){ anyLocal=true; } }
     });
-    if(!anyLocal) return Promise.resolve({data:null, skipped:true});
-    var keepIds = plans.map(function(p){ return p.match_id; });
+    if(!anyLocal) return Promise.resolve({skipped:true});
     var nowIso = new Date().toISOString();
-    var rows = plans.map(function(p){
-      return { group_id:gid, user_id:user.id, match_id:p.match_id, status:p.status, updated_at:nowIso };
-    });
-    var up = rows.length ? sb.from("member_plans").upsert(rows, {onConflict:"group_id,user_id,match_id"})
-                         : Promise.resolve({error:null});
+    var rows = plans.map(function(p){ return {user_id:user.id, match_id:p.match_id, status:p.status, plan:p.plan, updated_at:nowIso}; });
+    var up = rows.length ? sb.from("shared_plans").upsert(rows, {onConflict:"user_id,match_id"}) : Promise.resolve({error:null});
     return up.then(function(res){
-      if(res && res.error) return { error:res.error.message };
-      var del = sb.from("member_plans").delete().eq("group_id",gid).eq("user_id",user.id);
-      if(keepIds.length){
-        del = del.not("match_id","in","("+keepIds.map(function(id){ return '"'+String(id).replace(/"/g,"")+'"'; }).join(",")+")");
+      if(res && res.error) return {error:res.error.message};
+      var del = sb.from("shared_plans").delete().eq("user_id", user.id);
+      if(rows.length){
+        del = del.not("match_id","in","("+rows.map(function(p){ return '"'+String(p.match_id).replace(/"/g,"")+'"'; }).join(",")+")");
       }
       return del.then(function(r2){ return (r2 && r2.error) ? {error:r2.error.message} : {ok:true}; });
     });
+  }
+  function fetchShared(){
+    if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
+    return Promise.all([
+      sb.from("shared_plans").select("user_id, match_id, status, plan").limit(5000),
+      sb.from("profiles").select("user_id, display_name").limit(1000)
+    ]).then(function(rs){
+      if(rs[0].error) return {error:rs[0].error.message};
+      var names={}; ((rs[1]&&rs[1].data)||[]).forEach(function(p){ names[p.user_id]=p.display_name; });
+      return {rows:rs[0].data||[], names:names, me:user.id};
+    }).catch(function(e){ return {error:String(e&&e.message||e)}; });
   }
 
   window.VGSync = {
@@ -2628,10 +2530,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     sync: function(){ return reconcile(); }, schedulePush: schedulePush,
     liffId: LIFF_ID, signInWithLine: callLine, validateSession: validateSession,
     signOut: signOut, deleteAccount: deleteAccount,
-    fetchCommunity: fetchCommunity,
-    createGroup: createGroup, joinGroup: joinGroup, myGroups: myGroups,
-    groupMembers: groupMembers, groupPlans: groupPlans, pushMyPlans: writeMyPlans,
-    updateNickname: updateNickname, renameGroup: renameGroup, leaveGroup: leaveGroup, deleteGroup: deleteGroup,
+    setProfile: setProfile, pushShared: pushShared, fetchShared: fetchShared,
     isReadonly: function(){ return deviceRO; },
     lastSync: function(){ return parseInt(ls("vegalta-last-sync"),10)||0; },
     currentUser: function(){ return user ? {id:user.id, email:user.email} : null; },
@@ -4517,235 +4416,68 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
     </sc-if>
 
     <sc-if value="{{ isComm }}" hint-placeholder-val="{{ false }}">
-      <div style="flex:none;display:flex;gap:6px">
-        <sc-for list="{{ commViewBtns }}" as="v" hint-placeholder-count="2">
-          <button sc-camel-on-click="{{ v.onTap }}" style="flex:1;height:40px;border-radius:14px;border:1px solid {{ v.bd }};background:{{ v.bg }};color:{{ v.fg }};font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;transition:background .22s, color .22s, transform .2s cubic-bezier(.32,.72,0,1);transition:background .22s, color .22s, transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ v.lbl }}</button>
-        </sc-for>
-      </div>
-
-      <sc-if value="{{ commIsSocial }}" hint-placeholder-val="{{ true }}">
-        <sc-if value="{{ commNeedLogin }}" hint-placeholder-val="{{ false }}">
-          <section style="flex:none;padding:20px 16px;border-radius:18px;text-align:center;background:linear-gradient(165deg,rgba(255,255,255,.055),rgba(255,255,255,.015));backdrop-filter:blur(25px) saturate(190%);-webkit-backdrop-filter:blur(25px) saturate(190%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 .5px 0 rgba(255,255,255,.32),0 12px 28px -18px rgba(0,0,0,.85)">
-            <div style="font-size:13.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">みんなの集計はログインすると見られます</div>
-            <p style="margin:9px 0 0;font-size:11px;line-height:1.85;color:rgba(255,255,255,.58);text-wrap:pretty">全国の参戦人数や経済効果は、記録を共有した人たちの匿名集計です。ログインすると集計を見られるようになり、あなたの記録も匿名で反映されます。</p>
-            <button sc-camel-on-click="{{ commToLogin }}" style="width:100%;height:44px;margin-top:14px;border-radius:13px;border:1px solid rgba(240,198,74,.42);background:linear-gradient(180deg,rgba(240,198,74,.28),rgba(240,198,74,.12));color:#ffe9ac;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">LINEでログイン</button>
-          </section>
-        </sc-if>
-        <sc-if value="{{ commLoading }}" hint-placeholder-val="{{ false }}">
-          <section style="flex:none;padding:20px 16px;border-radius:18px;text-align:center;background:linear-gradient(165deg,rgba(255,255,255,.055),rgba(255,255,255,.015));backdrop-filter:blur(25px) saturate(190%);-webkit-backdrop-filter:blur(25px) saturate(190%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 .5px 0 rgba(255,255,255,.32),0 12px 28px -18px rgba(0,0,0,.85)">
-            <div style="font-size:12px;font-weight:700;color:rgba(255,255,255,.72)">みんなの集計を読み込んでいます…</div>
-          </section>
-        </sc-if>
-        <sc-if value="{{ commHasData }}" hint-placeholder-val="{{ true }}">
-        <div style="flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <div style="padding:10px 11px;border-radius:15px;background:linear-gradient(165deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(24px) saturate(190%);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20)">
-            <div style="font-size:9.5px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.55)">参加者</div>
-            <div style="margin-top:1px;font-size:22px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;line-height:1.1">{{ commUsers }}<small style="font-size:11px;margin-left:2px;color:rgba(255,255,255,.6)">人</small></div>
-            <div style="font-size:9.5px;font-weight:700;color:rgba(255,255,255,.45)">記録を共有した人</div>
-          </div>
-          <div style="padding:10px 11px;border-radius:15px;background:linear-gradient(165deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(24px) saturate(190%);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20)">
-            <div style="font-size:9.5px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.55)">カバー県数</div>
-            <div style="margin-top:1px;font-size:22px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;line-height:1.1">{{ commCovered }}<small style="font-size:11px;margin-left:2px;color:rgba(255,255,255,.6)">/47</small></div>
-            <div style="font-size:9.5px;font-weight:700;color:rgba(255,255,255,.45)">{{ commCoverPct }}</div>
-          </div>
-        </div>
-        <div style="flex:none;padding:10px 12px;border-radius:15px;background:linear-gradient(165deg,rgba(240,198,74,.18),rgba(240,198,74,.05));border:1px solid rgba(240,198,74,.26);backdrop-filter:blur(24px) saturate(190%);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20)">
-          <div style="font-size:9.5px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.6)">みんなの総支出（経済効果）</div>
-          <div style="margin-top:2px;font-size:26px;font-weight:800;color:#ffe9ac;font-variant-numeric:tabular-nums;line-height:1.1">{{ commSpend }}</div>
-          <div style="font-size:9.5px;font-weight:700;color:rgba(255,255,255,.45)">全員・全県の合計</div>
-        </div>
-        <section style="flex:none;padding:10px;border-radius:16px;background:linear-gradient(165deg,rgba(255,255,255,.042),rgba(255,255,255,.01));backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20)">
-          <div style="position:relative;height:290px;border-radius:12px;overflow:hidden;background:rgba(5,9,17,.5);border:1px solid rgba(255,255,255,.08);touch-action:pan-y;clip-path:inset(0 round 12px)">
-            <div ref="{{ commHeatRef }}" style="position:absolute;inset:0;touch-action:pan-y"></div>
-            <div style="position:absolute;left:8px;top:8px;z-index:2;display:flex;gap:3px;padding:3px;border-radius:12px;background:rgba(10,16,28,.62);backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 .5px 0 rgba(255,255,255,.28),0 6px 16px -8px rgba(0,0,0,.8)">
-              <sc-for list="{{ commTabs }}" as="t" hint-placeholder-count="2">
-                <button sc-camel-on-click="{{ t.onTap }}" style="height:28px;padding:0 12px;border-radius:9px;border:1px solid {{ t.bd }};background:{{ t.bg }};color:{{ t.fg }};font-size:11px;font-weight:700;font-family:inherit;white-space:nowrap;cursor:pointer;transition:background .22s, color .22s, transform .2s cubic-bezier(.32,.72,0,1);transition:background .22s, color .22s, transform .42s var(--pop)" style-active="transform:scale(.955);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ t.lbl }}</button>
-              </sc-for>
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:7px;margin-top:8px;font-size:9.5px;font-weight:700;color:rgba(255,255,255,.5)">
-            <span>少</span>
-            <span style="flex:1;height:8px;border-radius:4px;background-image:{{ commHeatScale }}"></span>
-            <span>多</span>
-          </div>
+      <sc-if value="{{ commNeedLogin }}" hint-placeholder-val="{{ false }}">
+        <section style="flex:none;padding:20px 16px;border-radius:18px;text-align:center;background:linear-gradient(165deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid rgba(240,198,74,.22)">
+          <div style="font-size:13.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">みんなの参戦予定はログインすると見られます</div>
+          <button sc-camel-on-click="{{ commToLogin }}" style="margin-top:14px;height:42px;padding:0 22px;border-radius:13px;border:1px solid rgba(240,198,74,.5);background:linear-gradient(180deg,rgba(240,198,74,.3),rgba(240,198,74,.14));color:#fff3d0;font-size:12.5px;font-weight:800">ログインする</button>
         </section>
-        <div style="flex:none">
-        <h3 style="margin:0 0 6px 15px;font-size:12px;font-weight:700;letter-spacing:.04em;color:rgba(255,255,255,.88);text-shadow:0 1px 3px rgba(3,7,14,.85),0 0 2px rgba(3,7,14,.7)">{{ commRankTitle }}</h3>
-        <section style="flex:none;padding:10px 11px 11px;border-radius:16px;background:linear-gradient(165deg,rgba(255,255,255,.045),rgba(255,255,255,.012));backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20)">
-        <div style="display:flex;flex-direction:column;gap:6px">
-            <sc-for list="{{ commRows }}" as="r" hint-placeholder-count="10">
-              <div style="display:flex;align-items:center;gap:7px">
-                <span style="flex:none;width:16px;text-align:center;font-size:10px;font-weight:800;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums">{{ r.rank }}</span>
-                <span style="flex:none;width:44px;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.86);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
-                <span style="flex:1;min-width:0;height:9px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden">
-                  <span style="display:block;height:100%;width:{{ r.w }};border-radius:5px;background:{{ r.barBg }};transition:width .8s cubic-bezier(.22,1,.36,1)"></span>
-                </span>
-                <span style="flex:none;min-width:56px;text-align:right;font-size:10.5px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums">{{ r.val }}</span>
-              </div>
-            </sc-for>
-          </div>
-        </section>
-        </div>
-        <p style="margin:0 4px;font-size:9.5px;line-height:1.75;color:rgba(255,255,255,.36);text-wrap:pretty">{{ commNote }}</p>
-        </sc-if>
       </sc-if>
-
-      <sc-if value="{{ commIsGroup }}" hint-placeholder-val="{{ false }}">
-
-        <sc-if value="{{ grp.needLogin }}" hint-placeholder-val="{{ false }}">
-          <section style="flex:none;padding:20px 16px;border-radius:18px;text-align:center;background:linear-gradient(165deg,rgba(255,255,255,.055),rgba(255,255,255,.015));backdrop-filter:blur(25px) saturate(190%);-webkit-backdrop-filter:blur(25px) saturate(190%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 .5px 0 rgba(255,255,255,.32),0 12px 28px -18px rgba(0,0,0,.85)">
-            <div style="font-size:13.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">グループはログインすると使えます</div>
-            <p style="margin:9px 0 0;font-size:11px;line-height:1.85;color:rgba(255,255,255,.58);text-wrap:pretty">仲間と参戦予定を共有する機能です。招待コードでグループに参加したり、自分でグループを作ったりできます。共有には端末をまたいだ保存が必要なため、ログインが必要です。</p>
-            <button sc-camel-on-click="{{ grp.toLogin }}" style="width:100%;height:44px;margin-top:14px;border-radius:13px;border:1px solid rgba(240,198,74,.42);background:linear-gradient(180deg,rgba(240,198,74,.28),rgba(240,198,74,.12));color:#ffe9ac;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">LINEでログイン</button>
+      <sc-if value="{{ commShown }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:none;display:flex;gap:6px;align-items:center">
+          <sc-for list="{{ commFilterBtns }}" as="v" hint-placeholder-count="2">
+            <button sc-camel-on-click="{{ v.onTap }}" style="flex:1;height:40px;border-radius:14px;border:1px solid {{ v.bd }};background:{{ v.bg }};color:{{ v.fg }};font-size:12px;font-weight:700">{{ v.lbl }}</button>
+          </sc-for>
+          <button sc-camel-on-click="{{ commReload }}" aria-label="更新" style="flex:none;width:40px;height:40px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:rgba(255,255,255,.75);font-size:15px">⟳</button>
+        </div>
+        <sc-if value="{{ commLoading }}" hint-placeholder-val="{{ false }}">
+          <p style="margin:18px 0;text-align:center;font-size:11.5px;color:rgba(255,255,255,.55)">読み込み中…</p>
+        </sc-if>
+        <sc-if value="{{ commErr }}" hint-placeholder-val="{{ false }}">
+          <p style="margin:18px 0;text-align:center;font-size:11.5px;line-height:1.7;color:#f0a89f">{{ commErrMsg }}</p>
+        </sc-if>
+        <sc-if value="{{ commEmpty }}" hint-placeholder-val="{{ false }}">
+          <section style="flex:none;padding:22px 16px;border-radius:18px;text-align:center;background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1)">
+            <div style="font-size:12.5px;font-weight:800;color:#ffe9ac">{{ commEmptyTitle }}</div>
+            <p style="margin:8px 0 0;font-size:10.5px;line-height:1.8;color:rgba(255,255,255,.55)">参戦帳で「参戦予定」にすると、ここに表示されます。移動・宿泊の計画も一緒に共有されます。</p>
           </section>
         </sc-if>
-
-        <sc-if value="{{ grp.hasGroups }}" hint-placeholder-val="{{ true }}">
-        <section style="flex:none;border-radius:18px;overflow:hidden;background:linear-gradient(165deg,rgba(255,255,255,.055),rgba(255,255,255,.015));backdrop-filter:blur(25px) saturate(190%);-webkit-backdrop-filter:blur(25px) saturate(190%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 .5px 0 rgba(255,255,255,.32),0 12px 28px -18px rgba(0,0,0,.85)">
-          <div style="padding:11px 12px;background:linear-gradient(165deg,rgba(240,198,74,.20),rgba(240,198,74,.04));border-bottom:.5px solid rgba(255,255,255,.12)">
-            <div style="font-size:9px;font-weight:800;letter-spacing:.2em;color:rgba(255,255,255,.5)">GROUP — 参戦グループ</div>
-            <div style="position:relative;display:flex;align-items:center;margin-top:3px">
-              <button sc-camel-on-click="{{ grp.openPicker }}" style="flex:1;min-width:0;height:34px;padding:0 26px 0 2px;border:0;background:transparent;text-align:left;font-family:'Yuji Syuku','Hiragino Kaku Gothic ProN',serif;font-size:17px;font-weight:700;color:#ffe9ac;outline:none;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:transform .18s cubic-bezier(.32,.72,0,1), opacity .18s cubic-bezier(.32,.72,0,1)" style-active="opacity:.6">{{ grp.name }}</button>
-              <span style="position:absolute;right:2px;font-size:10px;color:rgba(255,233,172,.7);pointer-events:none">▼</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:7px;margin-top:6px">
-              <span style="font-size:9.5px;font-weight:700;color:rgba(255,255,255,.5)">招待コード</span>
-              <span style="font-size:13px;font-weight:800;letter-spacing:.14em;color:#fff;font-variant-numeric:tabular-nums">{{ grp.code }}</span>
-              <button sc-camel-on-click="{{ grp.copy }}" style="height:26px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.09);color:rgba(255,255,255,.9);font-size:10.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.96);transition:transform .09s cubic-bezier(.32,.72,0,1)">コピー</button>
-            </div>
-          </div>
-          <div style="padding:10px 12px;border-bottom:.5px solid rgba(255,255,255,.1)">
-            <div style="display:flex;align-items:baseline;gap:7px;margin-bottom:7px">
-              <b style="font-size:9px;font-weight:800;letter-spacing:.2em;color:rgba(255,255,255,.5)">MEMBERS</b>
-              <span style="font-size:9.5px;font-weight:700;color:rgba(255,255,255,.45)">{{ grp.memCount }}</span>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:5px">
-              <sc-for list="{{ grp.chips }}" as="mb" hint-placeholder-count="5">
-                <span style="height:26px;padding:0 10px;display:flex;align-items:center;gap:5px;border-radius:8px;background:{{ mb.bg }};border:1px solid {{ mb.bd }};font-size:11px;font-weight:700;white-space:nowrap;color:{{ mb.fg }};transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">
-                  {{ mb.nm }}
-                  <sc-if value="{{ mb.hasTag }}" hint-placeholder-val="{{ false }}">
-                    <i style="font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.06em;padding:1px 4px;border-radius:4px;background:rgba(240,198,74,.24);color:#ffe9ac">{{ mb.tag }}</i>
-                  </sc-if>
-                </span>
-              </sc-for>
-              <sc-if value="{{ grp.moreShow }}" hint-placeholder-val="{{ false }}">
-                <button sc-camel-on-click="{{ grp.moreTap }}" style="height:26px;padding:0 10px;border-radius:8px;border:1px dashed rgba(255,255,255,.22);background:transparent;color:rgba(255,255,255,.66);font-size:10.5px;font-weight:700;font-family:inherit;white-space:nowrap;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.96);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ grp.moreLabel }}</button>
-              </sc-if>
-            </div>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;padding:9px 12px">
-            <button sc-camel-on-click="{{ grp.share }}" style="flex:1;min-width:96px;height:36px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:rgba(255,255,255,.9);font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.965);transition:transform .09s cubic-bezier(.32,.72,0,1)">招待を送る</button>
-            <sc-if value="{{ grp.isOwner }}" hint-placeholder-val="{{ false }}">
-              <button sc-camel-on-click="{{ grp.renameToggle }}" style="flex:1;min-width:96px;height:36px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:rgba(255,255,255,.9);font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.965);transition:transform .09s cubic-bezier(.32,.72,0,1)">名前を変更</button>
-            </sc-if>
-            <button sc-camel-on-click="{{ grp.del }}" style="flex:1;min-width:96px;height:36px;border-radius:11px;border:1px solid rgba(224,120,110,.34);background:rgba(224,120,110,.14);color:#f0a89f;font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.965);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ grp.delLabel }}</button>
-          </div>
-          <sc-if value="{{ grp.renameOpen }}" hint-placeholder-val="{{ false }}">
-            <div style="padding:0 12px 11px">
-              <label style="display:block;font-size:10px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.55)">グループ名を変更</label>
-              <input value="{{ grp.renameInp }}" sc-camel-on-change="{{ grp.onRenameInp }}" sc-camel-on-key-down="{{ onDoneKey }}" maxlength="30" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" style="width:100%;height:40px;margin-top:6px;padding:0 11px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font-size:16px;font-family:inherit;outline:none" style-focus="border-color:rgba(240,198,74,.6)">
-              <div style="display:flex;gap:6px;margin-top:8px">
-                <button sc-camel-on-click="{{ grp.renameSave }}" style="flex:1;height:36px;border-radius:11px;border:1px solid rgba(240,198,74,.42);background:linear-gradient(180deg,rgba(240,198,74,.26),rgba(240,198,74,.12));color:#ffe9ac;font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.965);transition:transform .09s cubic-bezier(.32,.72,0,1)">保存する</button>
-                <button sc-camel-on-click="{{ grp.renameCancel }}" style="flex:1;height:36px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(255,255,255,.8);font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.965);transition:transform .09s cubic-bezier(.32,.72,0,1)">キャンセル</button>
+        <sc-for list="{{ commMatches }}" as="c" hint-placeholder-count="2">
+          <section style="flex:none;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,rgba(9,14,26,.82),rgba(5,8,15,.9));border:1px solid {{ c.rowBd }}">
+            <div style="padding:10px 12px;display:flex;align-items:center;gap:10px;background:{{ c.rowBg }}">
+              <div style="flex:none;text-align:center;min-width:44px">
+                <div style="font-size:15px;font-weight:800;color:{{ c.dcol }};line-height:1.1">{{ c.md }}</div>
+                <div style="margin-top:2px;font-size:9px;color:rgba(255,255,255,.7)">{{ c.dowko }}</div>
               </div>
-              <div style="margin-top:6px;font-size:10.5px;font-weight:700;color:#f0a89f">{{ grp.errR }}</div>
+              <div style="flex:1;min-width:0">
+                <div style="font-size:13.5px;font-weight:800;color:#fff;letter-spacing:.02em">{{ c.opp }}<span style="margin-left:7px;font-size:9px;font-weight:800;color:{{ c.haC }}">{{ c.ha }}</span></div>
+                <div style="margin-top:2px;font-size:9.5px;color:rgba(255,255,255,.62);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.venue }}</div>
+              </div>
+              <div style="flex:none;text-align:right;font-size:10px;color:#ffe9ac;font-weight:800">{{ c.count }}</div>
             </div>
-          </sc-if>
-        </section>
-
-        <button sc-camel-on-click="{{ grp.newGroup }}" style="flex:none;height:40px;border-radius:14px;border:1px dashed rgba(255,255,255,.24);background:rgba(255,255,255,.04);color:rgba(255,255,255,.78);font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">＋ 別のグループを作成／参加</button>
-
-        <div style="flex:none;display:flex;flex-direction:column;gap:8px">
-        <sc-for list="{{ grp.rows }}" as="pl" hint-placeholder-count="6">
-              <div style="padding:8px 9px;border-radius:12px;background-image:{{ pl.rowBg }};border:1px solid {{ pl.rowBd }};opacity:{{ pl.op }};transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">
-                <div style="display:flex;align-items:center;gap:8px">
-                  <span style="flex:none;position:relative;width:52px;padding:4px 0 5px;display:flex;flex-direction:column;align-items:center;line-height:1.15;background:linear-gradient(135deg,#fffef9 0%,#f6f0dd 50%,#e4d9bd 100%);border-radius:11px;box-shadow:0 2px 6px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(120,96,44,.18)" style-before="content:'';position:absolute;inset:3px;border:.5px solid rgba(162,129,47,.55);border-radius:8px;pointer-events:none">
-                    <b style="font-size:13px;font-weight:800;color:{{ pl.dink }};font-variant-numeric:tabular-nums">{{ pl.md }}</b>
-                    <span style="font-size:8.5px;font-weight:800;color:{{ pl.dink }};white-space:nowrap">{{ pl.dowko }}</span>
-                  </span>
-                  <span style="flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2">
-                    <b style="font-size:12px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ pl.opp }}</b>
-                    <span style="font-size:9px;font-weight:700;color:{{ pl.haC }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">{{ pl.ha }}{{ pl.venue }}</span>
-                  </span>
-                  <span style="flex:none;display:flex;align-items:baseline;gap:2px">
-                    <b style="font-size:15px;font-weight:800;color:#ffe9ac;font-variant-numeric:tabular-nums">{{ pl.going }}</b>
-                    <span style="font-size:9px;font-weight:700;color:rgba(255,255,255,.45)">参加</span>
-                  </span>
-                </div>
-                <div style="display:flex;flex-direction:column;gap:5px;margin-top:7px">
-                  <sc-for list="{{ pl.lines }}" as="ln" hint-placeholder-count="2">
-                    <div style="display:flex;align-items:flex-start;gap:7px">
-                      <span aria-hidden="true" style="flex:none;position:relative;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background-image:{{ ln.fill }};box-shadow:inset 0 0 0 .5px {{ ln.ring }},{{ ln.glow }};transform:rotate({{ ln.rot }});transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">
-                        <svg sc-camel-view-box="0 0 44 44" width="26" height="26" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none">
-                          <defs><clipPath id="ballClipS"><circle cx="22" cy="22" r="19.4"></circle></clipPath></defs>
-                          <g clip-path="url(#ballClipS)" stroke="{{ ln.ring }}" stroke-opacity=".85" stroke-width=".5" stroke-linejoin="round">
-                            <g fill="{{ ln.ring }}" fill-opacity=".1">
-                              <polygon points="36.60,30.99 36.60,35.23 39.09,31.80 41.59,24.12 41.59,19.88 39.09,23.31"></polygon>
-                              <polygon points="13.93,39.97 17.96,41.29 26.04,41.29 30.07,39.97 26.04,38.66 17.96,38.66"></polygon>
-                              <polygon points="35.06,10.89 39.09,12.20 36.60,8.77 30.07,4.03 26.04,2.71 28.53,6.15"></polygon>
-                              <polygon points="7.40,8.77 4.91,12.20 8.94,10.89 15.47,6.15 17.96,2.71 13.93,4.03"></polygon>
-                              <polygon points="4.91,31.80 7.40,35.23 7.40,30.99 4.91,23.31 2.41,19.88 2.41,24.12"></polygon>
-                            </g>
-                            <g fill="{{ ln.ring }}" fill-opacity=".78">
-                              <polygon points="15.47,6.15 22.00,8.27 28.53,6.15 26.04,2.71 17.96,2.71"></polygon>
-                              <polygon points="26.04,38.66 30.07,39.97 36.60,35.23 36.60,30.99 30.07,33.11"></polygon>
-                              <polygon points="35.06,17.76 39.09,23.31 41.59,19.88 39.09,12.20 35.06,10.89"></polygon>
-                              <polygon points="2.41,19.88 4.91,23.31 8.94,17.76 8.94,10.89 4.91,12.20"></polygon>
-                              <polygon points="13.93,39.97 17.96,38.66 13.93,33.11 7.40,30.99 7.40,35.23"></polygon>
-                            </g>
-                            <g fill="{{ ln.ring }}" fill-opacity=".1">
-                              <polygon points="22.00,15.13 28.53,19.88 35.06,17.76 35.06,10.89 28.53,6.15 22.00,8.27"></polygon>
-                              <polygon points="8.94,17.76 15.47,19.88 22.00,15.13 22.00,8.27 15.47,6.15 8.94,10.89"></polygon>
-                              <polygon points="26.04,27.55 30.07,33.11 36.60,30.99 39.09,23.31 35.06,17.76 28.53,19.88"></polygon>
-                              <polygon points="13.93,33.11 17.96,38.66 26.04,38.66 30.07,33.11 26.04,27.55 17.96,27.55"></polygon>
-                              <polygon points="7.40,30.99 13.93,33.11 17.96,27.55 15.47,19.88 8.94,17.76 4.91,23.31"></polygon>
-                            </g>
-                            <polygon points="17.96,27.55 26.04,27.55 28.53,19.88 22.00,15.13 15.47,19.88" fill="{{ ln.ring }}" fill-opacity=".9"></polygon>
-                          </g>
-                        </svg>
-                        <b style="position:relative;top:-1px;font-family:'Yuji Syuku','Shippori Mincho','Hiragino Mincho ProN',serif;font-size:13px;font-weight:700;color:#fff;letter-spacing:.04em;text-shadow:0 0 3px rgba(6,12,24,.95),0 0 8px rgba(6,12,24,.75)">{{ ln.glyph }}</b>
-                      </span>
-                      <span style="flex:1;min-width:0;font-size:11px;line-height:1.5;font-weight:700;color:rgba(255,255,255,.86)">{{ ln.names }}<i style="font-style:normal;font-size:9.5px;color:rgba(255,255,255,.45)">{{ ln.n }}</i></span>
+            <div style="padding:4px 12px 11px">
+              <sc-for list="{{ c.days }}" as="d" hint-placeholder-count="2">
+                <div style="margin-top:9px">
+                  <div style="display:flex;align-items:center;gap:7px">
+                    <span style="font-size:11.5px;font-weight:800;color:#ffe9ac">{{ d.date }}</span>
+                    <span style="padding:1px 7px;border-radius:999px;font-size:9px;font-weight:800;background:{{ d.relBg }};color:{{ d.relFg }}">{{ d.rel }}</span>
+                  </div>
+                  <sc-for list="{{ d.lines }}" as="l" hint-placeholder-count="2">
+                    <div style="margin-top:5px;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.055);border-left:2px solid {{ l.bar }};font-size:11px;line-height:1.55;color:rgba(255,255,255,.9)">
+                      <span style="font-weight:800;color:#ffe9ac">{{ l.names }}</span><span style="color:rgba(255,255,255,.5)">：</span><span style="color:{{ l.fg }}">{{ l.text }}</span>
                     </div>
                   </sc-for>
-                  <sc-if value="{{ pl.noMem }}" hint-placeholder-val="{{ false }}">
-                    <div style="font-size:10.5px;font-weight:700;color:rgba(255,255,255,.38)">まだ誰も予定を入れていません</div>
-                  </sc-if>
                 </div>
-              </div>
-            </sc-for>
-          </div>
-          <p style="margin:8px 0 0;font-size:9.5px;line-height:1.7;color:rgba(255,255,255,.36)">自分の予定は同期のたびに自動で共有されます。<br>表示名やコードは仲間だけに見えます。</p>
-        </sc-if>
-
-        <sc-if value="{{ grp.onboard }}" hint-placeholder-val="{{ false }}">
-          <sc-if value="{{ grp.backable }}" hint-placeholder-val="{{ false }}">
-            <button sc-camel-on-click="{{ grp.back }}" style="flex:none;align-self:flex-start;height:34px;padding:0 13px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(255,255,255,.8);font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.965);transition:transform .09s cubic-bezier(.32,.72,0,1)">← グループ一覧へ戻る</button>
-          </sc-if>
-          <section style="flex:none;padding:12px;border-radius:16px;background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.015));backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20)">
-            <label style="display:block;font-size:10px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.55)">あなたの表示名（ニックネーム）</label>
-            <input value="{{ grp.nick }}" sc-camel-on-change="{{ grp.onNick }}" maxlength="20" placeholder="例：ベガッ太" sc-camel-on-key-down="{{ onDoneKey }}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" style="width:100%;height:44px;margin-top:6px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font-size:16px;font-family:inherit;outline:none" style-focus="border-color:rgba(240,198,74,.6)">
-            <p style="margin:7px 0 0;font-size:9.5px;line-height:1.6;color:rgba(255,255,255,.4)">この名前は参加中のすべてのグループで共通です。変更すると全グループに反映されます。</p>
+              </sc-for>
+              <sc-if value="{{ c.hasMaybe }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top:9px;font-size:10px;color:rgba(255,255,255,.5)">検討中：{{ c.maybe }}</div>
+              </sc-if>
+            </div>
           </section>
-          <section style="flex:none;padding:12px;border-radius:16px;background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.015));backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20)">
-            <h3 style="margin:0 0 9px;font-size:11px;font-weight:800;letter-spacing:.12em;color:#ffe9ac">グループを作る</h3>
-            <label style="display:block;font-size:10px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.55)">グループ名</label>
-            <input value="{{ grp.nameInp }}" sc-camel-on-change="{{ grp.onName }}" maxlength="30" placeholder="例：ベガサポ仲間" sc-camel-on-key-down="{{ onDoneKey }}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" style="width:100%;height:44px;margin-top:6px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font-size:16px;font-family:inherit;outline:none" style-focus="border-color:rgba(240,198,74,.6)">
-            <button sc-camel-on-click="{{ grp.create }}" style="width:100%;height:44px;margin-top:9px;border-radius:13px;border:1px solid rgba(240,198,74,.42);background:linear-gradient(180deg,rgba(240,198,74,.28),rgba(240,198,74,.12));color:#ffe9ac;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">作成する</button>
-            <div style="margin-top:7px;font-size:10.5px;line-height:1.5;font-weight:700;color:#f0a89f">{{ grp.errC }}</div>
-          </section>
-          <section style="flex:none;padding:12px;border-radius:16px;background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.015));backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20)">
-            <h3 style="margin:0 0 9px;font-size:11px;font-weight:800;letter-spacing:.12em;color:#ffe9ac">招待コードで参加</h3>
-            <label style="display:block;font-size:10px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.55)">招待コード</label>
-            <input value="{{ grp.codeInp }}" sc-camel-on-change="{{ grp.onCode }}" maxlength="6" placeholder="6文字のコード" sc-camel-on-key-down="{{ onDoneKey }}" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" style="width:100%;height:44px;margin-top:6px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font-size:16px;font-family:inherit;text-transform:uppercase;letter-spacing:.15em;outline:none" style-focus="border-color:rgba(240,198,74,.6)">
-            <button sc-camel-on-click="{{ grp.join }}" style="width:100%;height:44px;margin-top:9px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">参加する</button>
-            <div style="margin-top:7px;font-size:10.5px;line-height:1.5;font-weight:700;color:#f0a89f">{{ grp.errJ }}</div>
-          </section>
-        </sc-if>
+        </sc-for>
+        <p style="margin:2px 0 8px;padding:9px 12px;border-radius:12px;background:rgba(5,8,15,.62);font-size:9.5px;line-height:1.7;color:rgba(255,255,255,.58);text-align:center">各自の参戦帳の「参戦状況」と「移動・宿泊の計画」から自動でまとめています。<br>計画のメモも共有されるので、人に見せたくないことは書かないでください。</p>
       </sc-if>
     </sc-if>
 
-    
   </main>
 
   <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
@@ -4901,12 +4633,10 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
           <section style="padding:12px 13px 13px;border-radius:18px;background:linear-gradient(rgba(255,255,255,.055),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.1)">
             <div style="display:flex;align-items:baseline;gap:7px">
               <span style="font-size:12.5px;font-weight:800;color:#ffe9ac;letter-spacing:.04em">表示名</span>
-              <span style="font-size:10px;color:rgba(255,255,255,.45)">グループで仲間に表示される名前</span>
+              <span style="font-size:10px;color:rgba(255,255,255,.45)">みんなの参戦予定に出る名前</span>
             </div>
-            <div style="display:flex;gap:8px;margin-top:9px">
-              <input value="{{ nickDraft }}" sc-camel-on-change="{{ onNick }}" maxlength="20" placeholder="例：ベガッ太" sc-camel-on-key-down="{{ onDoneKey }}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" style="flex:1;min-width:0;height:40px;padding:0 11px;border-radius:13px;border:1px solid rgba(255,255,255,.20);background:rgba(255,255,255,.06);color:#fff;font-size:16px;font-family:inherit;outline:none" style-focus="border-color:rgba(240,198,74,.5)">
-              <button sc-camel-on-click="{{ saveNick }}" style="flex:none;height:40px;padding:0 18px;white-space:nowrap;border-radius:13px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.09);color:#fff;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.955);transition:transform .09s cubic-bezier(.32,.72,0,1)">保存</button>
-            </div>
+            <div style="margin-top:9px;font-size:13px;font-weight:700;color:#fff">{{ acctName }}</div>
+            <p style="margin:6px 0 0;font-size:9.5px;line-height:1.6;color:rgba(255,255,255,.42)">LINEの名前が使われます。LINEで名前を変えたあと、ログインし直すと反映されます。</p>
           </section>
 
           <section style="padding:12px 13px 13px;border-radius:18px;background:linear-gradient(rgba(255,255,255,.055),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.1)">
@@ -5311,7 +5041,6 @@ class Component extends DCLogic {
     this.padRef = React.createRef();
     this.mapRef = React.createRef();
     this.mapWrapRef = React.createRef();
-    this.heatRef = React.createRef();
     this.wallRef = React.createRef();
     this.wallImgRef = React.createRef();
     this.prefShapeRef = React.createRef();
@@ -5334,15 +5063,12 @@ class Component extends DCLogic {
       calMonth: null,
       prefSheet: null,
       mapZoom: 100, mapPanX: 0, mapPanY: 0, tabSeq: 0, sheetOut: false, shot: null,
-      commView: "group",
-      commTab: "visitors",
+      commFilter: "up", shared: null, sharedErr: "", sharedBusy: false, lineName: "",
       /* filter / title のトグルはUIが存在しないため状態からも削除（壁紙は常にヘッダーの絞り込みに追従） */
       wall: {density:"normal", result:true},
-      grp: {list:[], viewId:null, nick:"", onboard:false, memOpen:false, renameOpen:false, nameInp:"", codeInp:"", renameInp:"", errC:"", errJ:"", errR:""},
       justStamped: null,
       acct: false,
-      legal: null,
-      nick: this.ls("vegalta-nickname") || ""
+      legal: null
     };
   }
 
@@ -5403,7 +5129,7 @@ class Component extends DCLogic {
       document.head.appendChild(sc);
     });
     var guardT=new Promise(function(_,rej){ setTimeout(function(){ rej(new Error("LINEとの通信に時間がかかっています。もう一度お試しください")); }, 15000); });
-    Promise.race([load.then(function(){ return window.liff.init({liffId:id}); }), guardT]).then(function(){
+    Promise.race([load.then(function(){ return window.liff.init({liffId:id}); }), guardT]).then(function(x){ self._liffReady=true; return x; }).then(function(){
       if(!window.liff.isLoggedIn()){
         /* 何度もログインへ移動してしまう場合は止める（無限ループ防止） */
         var tries=[], nowT=Date.now();
@@ -5449,6 +5175,7 @@ class Component extends DCLogic {
         self.setState({user:u, syncAt:VGSync.lastSync()});
         if(u){
           self.lsSet("vegalta-mode","cloud");
+          self.ensureName();
           /* 応答が返らないことがあるので、ログインが通った時点で画面を進める */
           if(self.state.gate) self.setState({gate:null, gateBusy:false, gateMsg:"", gatePass:""});
         }
@@ -5459,40 +5186,23 @@ class Component extends DCLogic {
       },
       onReadonly: function(ro){ self.setState({devRO:ro}); },
       onAdopt: function(){ self.setState({rec:self.recFor(self.state.seasonId)}); },
-      activeGroupId: function(){ return self.state.grp && self.state.grp.viewId ? self.state.grp.viewId : ""; },
-      buildMyPlans: function(){ return self.buildMyPlans(); },
-      buildContributions: function(){ return self.buildContributions(); }
+      buildSharedPlans: function(){ return self.buildSharedPlans(); }
     });
     this._syncReady = Promise.resolve().then(function(){ return VGSync.load(); })
       .catch(function(e){ self._syncReady = null; throw e; });
     return this._syncReady;
   }
-  buildMyPlans(){
-    var out=[];
+  /* みんなの参戦予定に出す内容：参戦状況（済・予定・検討中）と、移動・宿泊の計画。金額は含めない */
+  buildSharedPlans(){
+    var self=this, out=[];
     this.scopedPairs("all").forEach(function(pr){
-      if(pr.r && pr.r.s) out.push({ match_id:(pr.sid?pr.sid+"|":"")+pr.m.id, status:pr.r.s });
+      var st=pr.r && pr.r.s;
+      if(st!=="◎" && st!=="○" && st!=="△") return;
+      var plan=self.planSorted(pr.r).filter(function(p){ return p.mv || p.st; }).map(function(p){
+        return {o:p.o, mv:!!p.mv, st:!!p.st, t:(p.t||[]).slice(0,6), n:String(p.n||"").slice(0,120), h:String(p.h||"").slice(0,120)};
+      });
+      out.push({ match_id:(pr.sid?pr.sid+"|":"")+pr.m.id, status:st, plan:plan });
     });
-    return out;
-  }
-  buildContributions(){
-    var self=this, bySeason={};
-    this.scopedPairs("all").forEach(function(pr){
-      var sid=pr.sid; if(!sid) return;
-      var pname=self.prefOf(pr.m); if(!pname) return;
-      var code=self.PREF_CODE[pname]; if(!code) return;
-      if(!bySeason[sid]) bySeason[sid]={};
-      var acc=bySeason[sid];
-      if(!acc[code]) acc[code]={v:0,c:0};
-      if(pr.r.s==="◎") acc[code].v=1;
-      var t=self.costTotal(pr.r||{});
-      if(t>0) acc[code].c+=t;
-    });
-    var out=[];
-    for(var sid in bySeason){
-      var acc=bySeason[sid], payload={};
-      for(var code in acc){ if(acc[code].v===1 || acc[code].c>0) payload[code]=acc[code]; }
-      out.push({season_id:sid, payload:payload});
-    }
     return out;
   }
 
@@ -5506,16 +5216,6 @@ class Component extends DCLogic {
         setTimeout(function(){ selfL.lineBoot(); }, 300);
       }
     }catch(e){}
-    var g0=this.loadGrp(), nk="";
-    try{ nk=localStorage.getItem(this.NKEY())||""; }catch(e){}
-    var inv=this.takeInvite();
-    this.setState({grp:{list:g0.list, viewId:g0.viewId, nick:nk, onboard:(g0.list.length===0 || !!inv),
-      memOpen:false, renameOpen:false, nameInp:"", codeInp:inv, renameInp:"", errC:"", errJ:"", errR:""}});
-    if(inv){
-      this.setState({tab:"comm", commView:"group"});
-      this.toast("招待コードを読み込みました");
-    }
-
     this._touch = this.onTouchFx.bind(this);
     document.addEventListener("pointerdown", this._touch, {passive:true});
     this.bindViewport();
@@ -5556,8 +5256,7 @@ class Component extends DCLogic {
   pumpCloud(){
     if(!window.VGSync || !this.state.user) return;
     if(this.state.tab!=="comm") return;
-    if(this.state.commView==="group") this.loadCloudGroups(false);
-    else if(this.state.commView==="social") this.fetchComm();
+    this.loadShared(false);
   }
 
   /* ══ サンプル記録（Tweaks の「サンプル記録を表示」）。localStorage には保存しない ══ */
@@ -6934,348 +6633,6 @@ class Component extends DCLogic {
     this._toast = setTimeout(function(){ this.setState({toast:null}); }.bind(this), 2000);
   }
 
-  /* ══ グループ（元アプリ準拠：作成／参加／改名／退出・削除／メンバー／仲間の参戦予定） ══ */
-  GKEY(){ return "vegalta-swiftui-groups"; }
-  NKEY(){ return "vegalta-nickname"; }
-  loadGrp(){
-    try{ var s=localStorage.getItem(this.GKEY()); if(s){ var o=JSON.parse(s); if(o && o.list) return o; } }catch(e){}
-    return { list:[], viewId:null };
-  }
-  inviteUrl(code){
-    try{
-      var base=location.origin+location.pathname;
-      return base+"?g="+encodeURIComponent(code);
-    }catch(e){ return ""; }
-  }
-  /* 招待リンク（?g=CODE）で開かれたらコードを取り込み、URLからは消す */
-  takeInvite(){
-    try{
-      var sp=new URLSearchParams(location.search);
-      var c=sp.get("g"); if(!c) return "";
-      sp.delete("g");
-      var q=sp.toString();
-      history.replaceState(null, "", location.pathname + (q?("?"+q):"") + location.hash);
-      return String(c).toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
-    }catch(e){ return ""; }
-  }
-  saveGrp(g){ try{ localStorage.setItem(this.GKEY(), JSON.stringify({list:g.list, viewId:g.viewId})); }catch(e){} }
-  gset(patch, save){
-    var self=this;
-    this.setState(function(st){
-      var g={}; for(var k in st.grp) g[k]=st.grp[k];
-      for(var q in patch) g[q]=patch[q];
-      return {grp:g};
-    }, save ? function(){ self.saveGrp(self.state.grp); } : undefined);
-  }
-  newCode(){
-    var A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s="";
-    for(var i=0;i<6;i++) s+=A[Math.floor(Math.random()*A.length)];
-    return s;
-  }
-  normCode(v){
-    return String(v||"").replace(/[Ａ-Ｚａ-ｚ０-９]/g,function(ch){return String.fromCharCode(ch.charCodeAt(0)-0xFEE0);})
-      .replace(/[^A-Za-z0-9]/g,"").toUpperCase();
-  }
-  curGroup(){
-    var g=this.state.grp, l=g.list||[];
-    return l.filter(function(x){ return x.group_id===g.viewId; })[0] || l[0] || null;
-  }
-  /* ── クラウド上のグループを読み込む（ログイン時のみ） ── */
-  loadCloudGroups(force){
-    if(!window.VGSync || !this.state.user) return;
-    if(this._grpLoading){ if(force) this._grpPending=true; return; }
-    /* セッション中も 60 秒ごとに再取得する（以前は初回のみで、仲間の変更が反映されなかった） */
-    if(!force && this._grpLoaded && Date.now()-(this._grpAt||0) < 60000) return;
-    this._grpLoading = true; this._grpLoaded = true;
-    var self=this;
-    var done=function(){
-      self._grpLoading=false;
-      self._grpAt=Date.now();
-      if(self._grpPending){ self._grpPending=false; self.loadCloudGroups(true); }
-    };
-    VGSync.myGroups().then(function(res){
-      if(res.error) throw new Error(res.error);
-      /* 取得済みのメンバー・共有予定を引き継ぐ（引き継がないと一覧更新のたびに消える） */
-      var prev={}; (self.state.grp.list||[]).forEach(function(x){ prev[x.group_id]=x; });
-      var list=(res.groups||[]).map(function(x){
-        var old=prev[x.group_id];
-        return {group_id:x.group_id, name:x.name, invite_code:x.invite_code, is_owner:x.is_owner,
-          members:(old&&old.members)||[], plans:(old&&old.plans)||{}};
-      });
-      var g=self.state.grp||{};
-      var viewId = (list.some(function(x){ return x.group_id===g.viewId; })) ? g.viewId : (list.length?list[0].group_id:null);
-      self.gset({list:list, viewId:viewId, onboard:list.length===0, cloud:true});
-      done();
-      if(viewId) self.loadGroupDetail(viewId);
-    }).catch(function(){ done(); });
-  }
-  loadGroupDetail(gid){
-    if(!window.VGSync || !this.state.user || !gid) return;
-    if(this._detailFor===gid && Date.now()-(this._detailAt||0) < 60000) return;
-    this._detailFor=gid; this._detailAt=Date.now();
-    var self=this;
-    Promise.all([VGSync.groupMembers(gid), VGSync.groupPlans(gid)]).then(function(rs){
-      var mem=(rs[0]&&rs[0].members)||[], rows=(rs[1]&&rs[1].rows)||[];
-      var plans={};
-      rows.forEach(function(r){
-        if(!plans[r.match_id]) plans[r.match_id]=[];
-        plans[r.match_id].push({nickname:r.nickname, status:r.status, user_id:r.user_id});
-      });
-      var list=(self.state.grp.list||[]).map(function(x){
-        if(x.group_id!==gid) return x;
-        var c={}; for(var k in x) c[k]=x[k];
-        c.members=mem.filter(function(m){ return !m.is_me; }).map(function(m){ return {nickname:m.nickname, is_owner:m.is_owner, user_id:m.user_id}; });
-        c.plans=plans;
-        return c;
-      });
-      self.gset({list:list});
-    }).catch(function(){ self._detailFor=null; });
-  }
-  groupVals(){
-    var self=this, g=this.state.grp, list=g.list||[], cur=this.curGroup();
-    var cloud = !!(window.VGSync && this.state.user);
-    var myNick=g.nick||"";
-    var MAXG=10, LIMIT=6;
-    var vals={
-      needLogin: !self.state.user,
-      hasGroups: !!self.state.user && list.length>0 && !g.onboard,
-      onboard: !!self.state.user && (list.length===0 || !!g.onboard),
-      toLogin: function(){ self.haptic(12); self.setState({acct:false, gate:"pick", gateMsg:""}); },
-      backable: list.length>0,
-      nick: myNick, nameInp: g.nameInp||"", codeInp: g.codeInp||"",
-      errC: g.errC||"", errJ: g.errJ||"", errR: g.errR||"",
-      renameOpen: !!g.renameOpen, renameInp: g.renameInp||"",
-      onNick: function(e){ self.gset({nick:e.target.value}); },
-      onName: function(e){ self.gset({nameInp:e.target.value}); },
-      onCode: function(e){ self.gset({codeInp:e.target.value}); },
-      onRenameInp: function(e){ self.gset({renameInp:e.target.value}); },
-      create: function(){
-        var nk=(g.nick||"").trim(), nm=(g.nameInp||"").trim();
-        if(!nk){ self.gset({errC:"表示名を入力してください"}); return; }
-        if(!nm){ self.gset({errC:"グループ名を入力してください"}); return; }
-        if(list.length>=MAXG){ self.gset({errC:"参加できるグループは"+MAXG+"個までです。不要なグループを退出してから作成してください"}); return; }
-        if(self._lastCreate && Date.now()-self._lastCreate<10000){ self.gset({errC:"グループを連続して作成することはできません。少し待ってからお試しください"}); return; }
-        self._lastCreate=Date.now();
-        try{ localStorage.setItem(self.NKEY(), nk); }catch(e){}
-        self.haptic(14);
-        if(cloud){
-          self.gset({errC:"作成中…"});
-          VGSync.createGroup(nm, nk).then(function(r){
-            if(r.error) throw new Error(r.error);
-            self._grpLoaded=false; self._detailFor=null;
-            var patch={onboard:false, nameInp:"", codeInp:"", errC:"", errJ:""};
-            if(r.group_id){
-              patch.viewId=r.group_id;
-              /* 一覧の再取得を待たずに出す */
-              patch.list=(self.state.grp.list||[]).concat([{group_id:r.group_id, name:nm,
-                invite_code:r.invite_code||"", is_owner:true, members:[], plans:{}}]);
-            }
-            self.gset(patch);
-            self.loadCloudGroups(true);
-            self.toast("グループ「"+nm+"」を作成しました");
-          }).catch(function(e){ self._lastCreate=0; self.gset({errC:"作成できませんでした："+String(e.message||e)}); });
-          return;
-        }
-        var ng={group_id:"g"+Date.now(), name:nm, invite_code:self.newCode(), is_owner:true, members:[], plans:{}};
-        self.gset({list:list.concat([ng]), viewId:ng.group_id, onboard:false, nameInp:"", codeInp:"", errC:"", errJ:""}, true);
-        self.toast("グループ「"+nm+"」を作成しました");
-      },
-      join: function(){
-        var nk=(g.nick||"").trim(), code=self.normCode(g.codeInp);
-        if(!nk){ self.gset({errJ:"表示名を入力してください"}); return; }
-        if(!code){ self.gset({errJ:"招待コードを入力してください"}); return; }
-        if(code.length!==6){ self.gset({errJ:"招待コードは6文字です。入力内容をご確認ください"}); return; }
-        if(list.length>=MAXG){ self.gset({errJ:"参加できるグループは"+MAXG+"個までです。不要なグループを退出してから参加してください"}); return; }
-        if(list.some(function(x){ return x.invite_code===code; })){ self.gset({errJ:"すでにこのグループに参加しています"}); return; }
-        try{ localStorage.setItem(self.NKEY(), nk); }catch(e){}
-        self.haptic(14);
-        if(cloud){
-          self.gset({errJ:"参加中…"});
-          VGSync.joinGroup(code, nk).then(function(r){
-            if(r.error) throw new Error(r.error);
-            self._grpLoaded=false; self._detailFor=null;
-            var patch={onboard:false, codeInp:"", errJ:""};
-            if(r.group_id){
-              patch.viewId=r.group_id;
-              patch.list=(self.state.grp.list||[]).concat([{group_id:r.group_id, name:r.name||"グループ",
-                invite_code:code, is_owner:false, members:[], plans:{}}]);
-            }
-            self.gset(patch);
-            self.loadCloudGroups(true);
-            self.toast("グループに参加しました");
-          }).catch(function(e){
-            var m=String(e.message||e);
-            if(/not found|invalid|no rows/i.test(m)) m="この招待コードのグループが見つかりませんでした";
-            self.gset({errJ:m});
-          });
-          return;
-        }
-        var ng={group_id:"g"+Date.now(), name:"招待グループ "+code, invite_code:code, is_owner:false,
-          members:[], plans:{}};
-        self.gset({list:list.concat([ng]), viewId:ng.group_id, onboard:false, codeInp:"", errJ:""}, true);
-        self.toast("グループに参加しました");
-      },
-      openPicker: function(){ self.haptic(8); self.openSheet("group"); },
-      newGroup: function(){ self.haptic(8); self.gset({onboard:true, errC:"", errJ:""}); },
-      back: function(){ self.haptic(8); self.gset({onboard:false}); },
-      copy: function(){
-        if(!cur) return;
-        self.haptic(8);
-        if(navigator.clipboard) navigator.clipboard.writeText(cur.invite_code).catch(function(){});
-        self.toast("招待コードをコピーしました");
-      },
-      share: function(){
-        if(!cur) return;
-        self.haptic(8);
-        var url=self.inviteUrl(cur.invite_code);
-        var msg="ベガルタ仙台 参戦帳のグループ「"+cur.name+"」に参加しませんか？\n招待コード: "+cur.invite_code+(url?("\n"+url):"");
-        if(navigator.share) navigator.share({title:"参戦帳グループ招待", text:msg}).catch(function(){});
-        else { if(navigator.clipboard) navigator.clipboard.writeText(msg).catch(function(){}); self.toast("招待メッセージをコピーしました"); }
-      },
-      renameToggle: function(){ self.haptic(8); self.gset({renameOpen:!g.renameOpen, renameInp:(cur?cur.name:""), errR:""}); },
-      renameCancel: function(){ self.gset({renameOpen:false, errR:""}); },
-      renameSave: function(){
-        var nm=(g.renameInp||"").trim();
-        if(!nm){ self.gset({errR:"グループ名を入力してください"}); return; }
-        if(!cur){ return; }
-        if(!cur.is_owner){ self.gset({errR:"グループ名を変更できませんでした。作成者のみ変更できます"}); return; }
-        self.haptic(12);
-        if(cloud){
-          var prevList=list, gid=cur.group_id;
-          /* まず画面へ反映し、あとでサーバーと突き合わせる */
-          self.gset({list:list.map(function(x){ if(x.group_id!==gid) return x;
-            var c={}; for(var k in x) c[k]=x[k]; c.name=nm; return c; }), renameOpen:false, errR:""});
-          VGSync.renameGroup(gid, nm).then(function(r){
-            if(r.error) throw new Error(r.error);
-            self.toast("グループ名を変更しました");
-            self._grpLoaded=false;
-            self.loadCloudGroups(true);
-          }).catch(function(e){
-            self.gset({list:prevList, renameOpen:true, renameInp:nm, errR:"変更できませんでした："+String(e.message||e)});
-          });
-          return;
-        }
-        var nl=list.map(function(x){ if(x.group_id!==cur.group_id) return x; var c={}; for(var k in x) c[k]=x[k]; c.name=nm; return c; });
-        self.gset({list:nl, renameOpen:false, errR:""}, true);
-        self.toast("グループ名を変更しました");
-      },
-      del: function(){
-        if(!cur) return;
-        var owner=cur.is_owner;
-        var msg = owner ? "グループ「"+cur.name+"」を削除します。\nメンバー全員の共有予定も消え、元に戻せません。よろしいですか？"
-                        : "グループ「"+cur.name+"」から退出します。よろしいですか？";
-        if(!window.confirm(msg)) return;
-        self.haptic(14);
-        if(cloud){
-          var prevList2=list, prevView=cur.group_id;
-          var rest=list.filter(function(x){ return x.group_id!==prevView; });
-          self._detailFor=null;
-          self.gset({list:rest, viewId:(rest.length?rest[0].group_id:null), onboard:rest.length===0,
-            memOpen:false, renameOpen:false});
-          var call = owner ? VGSync.deleteGroup(prevView) : VGSync.leaveGroup(prevView);
-          call.then(function(r){
-            if(r.error) throw new Error(r.error);
-            self.toast(owner?"グループを削除しました":"グループを退出しました");
-            self._grpLoaded=false;
-            self.loadCloudGroups(true);
-            if(rest.length) self.loadGroupDetail(rest[0].group_id);
-          }).catch(function(e){
-            self.gset({list:prevList2, viewId:prevView, onboard:false});
-            self.toast(String(e.message||e));
-          });
-          return;
-        }
-        var nl=list.filter(function(x){ return x.group_id!==cur.group_id; });
-        self.gset({list:nl, viewId:(nl.length?nl[0].group_id:null), onboard:nl.length===0, memOpen:false, renameOpen:false}, true);
-        self.toast(owner?"グループを削除しました":"グループを退出しました");
-      }
-    };
-    if(!cur){ vals.opts=[]; vals.chips=[]; vals.rows=[]; return vals; }
-    vals.name=cur.name; vals.code=cur.invite_code||"—"; vals.isOwner=!!cur.is_owner;
-    vals.delLabel=cur.is_owner?"グループを削除":"グループを退出";
-    var nameCount={}; list.forEach(function(x){ nameCount[x.name]=(nameCount[x.name]||0)+1; });
-    vals.opts=list.map(function(x){
-      var lbl=x.name; if(nameCount[x.name]>1 && x.invite_code) lbl+="（"+x.invite_code+"）";
-      return {v:x.group_id, lbl:lbl};
-    });
-    vals.viewId=cur.group_id;
-
-    var mem=[{nickname:(myNick||"あなた"), is_owner:!!cur.is_owner, is_me:true}].concat(cur.members||[]);
-    vals.memCount=mem.length+"名";
-    var showAll = g.memOpen || mem.length<=LIMIT;
-    var shown = showAll ? mem : mem.slice(0, LIMIT-1);
-    vals.chips=shown.map(function(m){
-      return {nm:m.nickname, tag:m.is_owner?"ホスト":"", hasTag:!!m.is_owner,
-        bg:m.is_me?"rgba(240,198,74,.18)":"rgba(255,255,255,.07)",
-        bd:m.is_me?"rgba(240,198,74,.4)":"rgba(255,255,255,.12)",
-        fg:m.is_me?"#ffe9ac":"rgba(255,255,255,.88)"};
-    });
-    vals.moreShow = mem.length>LIMIT;
-    vals.moreLabel = showAll ? "たたむ" : ("＋"+(mem.length-(LIMIT-1))+"名を表示");
-    vals.moreTap = function(){ self.haptic(6); self.gset({memOpen:!g.memOpen}); };
-
-    /* 仲間の参戦予定：選択シーズンの全試合（0名も表示） */
-    var rec=this.state.rec, ORD={"◎":0,"○":1,"△":2,"×":3};
-    vals.rows=this.matches().map(function(m){
-      var mems=[];
-      var mine=(rec[m.id]||{}).s;
-      var myUid=(self.state.user&&self.state.user.id)||null;
-      if(mine) mems.push({nm:(myNick||"あなた"), s:mine, me:true, uid:myUid});
-      if(cloud){
-        var sid=self.state.seasonId;
-        var rows2=(cur.plans&&(cur.plans[sid+"|"+m.id]||cur.plans[m.id]))||[];
-        var seen={};
-        rows2.forEach(function(r){
-          var k=r.user_id||("n:"+r.nickname);
-          if(seen[k]) return; seen[k]=true;
-          if(r.user_id && myUid && r.user_id===myUid) return; /* 自分は上で追加済み */
-          if(r.status) mems.push({nm:r.nickname||"(名前未設定)", s:r.status, me:false, uid:r.user_id||null});
-        });
-      }
-      /* まだ答えていない仲間も出す（重複判定は user_id 基準。同名メンバーが消えないように） */
-      if(cloud && cur && cur.members){
-        var answered={};
-        mems.forEach(function(x){ answered[x.uid||("n:"+x.nm)]=true; });
-        cur.members.forEach(function(mb){
-          var nm = mb.nickname || mb.nm || "(名前未設定)";
-          var isMe = (mb.user_id && myUid && mb.user_id===myUid);
-          if(isMe && mine) return;
-          if(isMe) nm = myNick || "あなた";
-          var key = mb.user_id || ("n:"+nm);
-          if(answered[key]) return;
-          answered[key]=true;
-          mems.push({nm:nm, s:"", me:!!isMe, uid:mb.user_id||null});
-        });
-      }
-      var going=mems.filter(function(x){ return x.s==="◎"||x.s==="○"; }).length;
-      var lines=["◎","○","△","×",""].map(function(st){
-        var grp2=mems.filter(function(x){ return x.s===st; });
-        if(!grp2.length) return null;
-        grp2.sort(function(a,b){ return (b.me?1:0)-(a.me?1:0); });
-        var stC = st ? self.STATUS_COLOR[st] : "#8b97a8";
-        return {glyph: st ? self.STATUS_GLYPH[st] : "未", c:stC,
-          fill:"radial-gradient(68% 58% at 66% 74%,rgba(0,0,0,.2),rgba(0,0,0,0) 62%),linear-gradient(180deg,"+self.hexA(stC,.2)+","+self.hexA(stC,.1)+"),linear-gradient(180deg,rgba(18,30,52,.5),rgba(12,22,40,.5))",
-          ring:self.hexA(stC,.92), ring2:self.hexA(stC,.5),
-          ink:self.lighten(stC,.45), halo:self.hexA(stC,.55),
-          glow:"0 0 9px -4px "+self.hexA(stC,.7),
-          rot: self.sealTilt(m.id, st)+"deg",
-          names:grp2.map(function(x){ return x.nm; }).join("、"), n:"（"+grp2.length+"名）"};
-      }).filter(Boolean);
-      var dow0=String(m.dow).split("・")[0];
-      var dcol=(dow0==="日"||String(m.dow).indexOf("祝")>=0)?"#ff9d92":(dow0==="土"?"#a3c6ff":"rgba(255,255,255,.92)");
-      return {id:m.id, md:m.date, dowko:dow0+" "+(m.ko||""), dcol:dcol,
-        dink: (dcol==="#ff9d92" ? "#9c1f16" : (dcol==="#a3c6ff" ? "#1c68a8" : "#2a2a2e")),
-        opp:m.opp, ha:m.home?"HOME":"AWAY", haC:m.home?"#f0c64a":"#a8c8f0",
-        /* 券と同じ濃さにして、背景がうっすら透けるようにする */
-        rowBg: m.home?"linear-gradient(180deg,rgba(240,198,74,.28),rgba(240,198,74,.12))":"linear-gradient(180deg,rgba(138,182,246,.28),rgba(138,182,246,.12))",
-        rowBd: m.home?"rgba(240,198,74,.42)":"rgba(138,182,246,.42)",
-        venue:m.venue?("・"+m.venue):"", going:String(going), lines:lines,
-        hasMem:lines.length>0, noMem:lines.length===0,
-        op: lines.length?"1":".55"};
-    });
-    return vals;
-  }
-
   /* 押印（サッカーボール印）の共通スタイル */
   sealStyle(c){
     var isHex = String(c).charAt(0)==="#";
@@ -7976,88 +7333,149 @@ class Component extends DCLogic {
     };
   }
 
-  /* ログイン中なら「みんなの集計」をクラウドから取得（スコープ切替ごとに1回） */
-  fetchComm(){
+  /* ══ みんなの参戦予定：共有データの取得 ══ */
+  loadShared(force){
     if(!window.VGSync || !this.state.user) return;
-    if(this.state.tab!=="comm" || this.state.commView!=="social") return;
-    var want = this.state.scope==="all" ? "__all" : this.state.seasonId;
-    if(this._commWant===want) return;
-    /* 失敗直後は componentDidUpdate のたびに再試行しない（オフライン時のリクエスト連射防止） */
-    if(this._commErrAt && Date.now()-this._commErrAt < 15000) return;
-    this._commWant = want;
+    if(this.state.sharedBusy) return;
+    var now=Date.now();
+    if(!force){
+      if(this._sharedAt && now-this._sharedAt<30000) return;
+      if(this._sharedErrAt && now-this._sharedErrAt<15000) return;   /* 失敗直後の連射を防ぐ */
+    }
     var self=this;
-    VGSync.fetchCommunity(want).then(function(res){
-      if(res && res.error){ self._commWant=null; self._commErrAt=Date.now(); return; }
-      self._commErrAt=0;
-      self.setState({commData:res});
-    }).catch(function(){ self._commWant=null; self._commErrAt=Date.now(); });
+    this.ensureName();
+    this.setState({sharedBusy:true});
+    var go=function(){
+      return VGSync.fetchShared().then(function(res){
+        if(res && res.error){ self._sharedErrAt=Date.now(); self.setState({sharedBusy:false, sharedErr:"読み込めませんでした："+res.error}); return; }
+        self._sharedAt=Date.now(); self._sharedErrAt=0;
+        self.setState({shared:res, sharedBusy:false, sharedErr:""});
+      }).catch(function(e){ self._sharedErrAt=Date.now(); self.setState({sharedBusy:false, sharedErr:"読み込めませんでした"}); });
+    };
+    /* 自分の最新の予定を先に反映してから読む */
+    (force ? VGSync.pushShared().catch(function(){}) : Promise.resolve()).then(go);
+  }
+  /* LINEの名前を、みんなの予定での表示名にする */
+  ensureName(){
+    var self=this;
+    if(!window.VGSync || !this.state.user) return;
+    var cached=this.ls("vegalta-line-name")||"";
+    if(cached && cached!==this.state.lineName) this.setState({lineName:cached});
+    if(this._nameTry) return;
+    this._nameTry=true;
+    if(cached) VGSync.setProfile(cached);
+    var id=VGSync.liffId; if(!id) return;
+    var load = window.liff ? Promise.resolve() : new Promise(function(res,rej){
+      var sc=document.createElement("script"); sc.src="https://static.line-scdn.net/liff/edge/2/sdk.js";
+      sc.onload=res; sc.onerror=function(){ rej(new Error("sdk")); };
+      document.head.appendChild(sc);
+    });
+    load.then(function(){ return self._liffReady ? null : window.liff.init({liffId:id}); }).then(function(){
+      self._liffReady=true;
+      if(!window.liff.isLoggedIn()) return;
+      return window.liff.getProfile().then(function(p){
+        var n=p && p.displayName; if(!n) return;
+        self.lsSet("vegalta-line-name", n);
+        self.setState({lineName:n});
+        VGSync.setProfile(n);
+      });
+    }).catch(function(){});
   }
 
-  /* ══ コミュニティ ══ */
+  /* ══ コミュニティ（みんなの参戦予定） ══ */
   commVals(){
-    var self=this;
-    var codes=Object.keys(this.CODE_PREF);
-    var cd=this.state.commData, rows, users, totalSpend;
-    if(cd){
-      /* クラウドの匿名集計 */
-      var byCode={};
-      (cd.prefs||[]).forEach(function(p){
-        var c=String(parseInt(p.pref_code,10));
-        byCode[c]={visitors:+p.visitors||0, spend:+p.spend_total||0};
-      });
-      rows=codes.map(function(c){
-        var v=byCode[String(parseInt(c,10))]||{visitors:0,spend:0};
-        return {code:c, name:self.CODE_PREF[c], visitors:v.visitors, spend:v.spend};
-      });
-      users=(cd.totals&&cd.totals.total_users)||0;
-      totalSpend=(cd.totals&&cd.totals.total_spend)||0;
-    } else {
-      /* 未取得のうちは 0 埋め。架空データは出さない */
-      rows=codes.map(function(c){ return {code:c, name:self.CODE_PREF[c], visitors:0, spend:0}; });
-      users=0; totalSpend=0;
-    }
-    var covered=rows.filter(function(r){ return r.visitors>0; }).length;
-    var key = this.state.commTab==="visitors" ? "visitors" : "spend";
-    var sorted=rows.slice().filter(function(r){ return r[key]>0; }).sort(function(a,b){ return b[key]-a[key]; });
-    var maxV=sorted.length?sorted[0][key]:1;
-    this._heat = {rows:rows, key:key, max:maxV};
-    var on=this.state.enter;
-    var scopeLbl = this.state.scope==="all" ? "全シーズン通算" : this.seasonById(this.state.seasonId).label;
-    return {
-      commNeedLogin: !this.state.user,
-      commLoading: !!this.state.user && !cd,
-      commHasData: !!cd,
+    var self=this, st=this.state, user=st.user, sh=st.shared;
+    var vals={
+      commNeedLogin: !user,
+      commShown: !!user,
       commToLogin: function(){ self.haptic(12); self.setState({acct:false, gate:"pick", gateMsg:""}); },
-      commIsSocial: this.state.commView==="social",
-      commIsGroup: this.state.commView==="group",
-      commViewBtns: [{k:"group",lbl:"グループ"},{k:"social",lbl:"ソーシャル"}].map(function(v){
-        var sel=self.state.commView===v.k;
+      commReload: function(){ self.haptic(8); self.loadShared(true); },
+      commFilterBtns: [{k:"up",lbl:"これから"},{k:"past",lbl:"過去の試合"}].map(function(v){
+        var sel=st.commFilter===v.k;
         return {lbl:v.lbl, bg: sel?"rgba(240,198,74,.20)":"rgba(255,255,255,.06)", fg: sel?"#ffdf8a":"rgba(255,255,255,.66)",
           bd: sel?"rgba(240,198,74,.4)":"rgba(255,255,255,.1)",
-          onTap:function(){ self.haptic(8); self.setState({commView:v.k}); }};
+          onTap:function(){ self.haptic(8); self.setState({commFilter:v.k}); }};
       }),
-      commUsers: String(users), commCovered: covered+"", commCoverPct: Math.round(covered/47*100)+"% を制覇",
-      commSpend: "¥"+this.yen(totalSpend),
-      commTabs: [{k:"visitors",lbl:"参戦人数"},{k:"spend",lbl:"経済効果"}].map(function(t){
-        var sel=self.state.commTab===t.k;
-        return {lbl:t.lbl, bg: sel?"rgba(240,198,74,.20)":"transparent", fg: sel?"#ffdf8a":"rgba(255,255,255,.6)",
-          bd: sel?"rgba(240,198,74,.4)":"transparent",
-          onTap:function(){ self.haptic(8); self.setState({commTab:t.k}); }};
-      }),
-      commRankTitle: this.state.commTab==="visitors" ? "参戦人数ランキング" : "経済効果ランキング",
-      commHeatScale: this.state.commTab==="visitors"
-        ? "linear-gradient(90deg,rgba(255,255,255,.09),#4f95cc,#8fc4ea)"
-        : "linear-gradient(90deg,rgba(255,255,255,.09),#c9a44c,#f2d79c)",
-      commRows: sorted.slice(0,12).map(function(r,i){
-        return {rank:i+1, name:r.name,
-          val: self.state.commTab==="visitors" ? (r.visitors+"人") : ("¥"+self.yen(r.spend)),
-          w:(on ? r[key]/maxV*100 : 0).toFixed(1)+"%",
-          barBg: self.state.commTab==="visitors" ? "linear-gradient(90deg,#4f95cc,#8fc4ea)" : "linear-gradient(90deg,#c9a44c,#f2d79c)"};
-      }),
-      commNote: "表示範囲："+scopeLbl+"／集計はすべて匿名です。宮城＝ホーム。参戦済み（済）のある県を「参戦」として数えています。",
-      commHeatRef: this.heatRef,
-      grp: this.groupVals()
+      commLoading: !!user && !sh && !st.sharedErr,
+      commErr: !!st.sharedErr, commErrMsg: st.sharedErr,
+      commMatches: [], commEmpty:false, commEmptyTitle:""
     };
+    if(!user || !sh) return vals;
+    var myName=st.lineName || this.ls("vegalta-line-name") || "あなた";
+    var nameOf=function(uid){ return (sh.names&&sh.names[uid]) || "LINEユーザー"; };
+    /* 試合ごとに、参加者（自分は端末の最新、他の人は共有データ）を集める */
+    var by={};
+    var add=function(mid, e){ (by[mid]=by[mid]||[]).push(e); };
+    var pairs=this.scopedPairs("all"), pmap={};
+    pairs.forEach(function(pr){
+      var mid=(pr.sid?pr.sid+"|":"")+pr.m.id; pmap[mid]=pr;
+      var s0=pr.r && pr.r.s;
+      if(s0==="◎"||s0==="○"||s0==="△") add(mid,{uid:sh.me, name:myName, me:true, status:s0,
+        plan:self.planSorted(pr.r).filter(function(p){ return p.mv||p.st; })});
+    });
+    (sh.rows||[]).forEach(function(r){
+      if(r.user_id===sh.me) return;
+      add(r.match_id,{uid:r.user_id, name:nameOf(r.user_id), me:false, status:r.status,
+        plan:(Array.isArray(r.plan)?r.plan:[]).map(function(p){ return self.planNorm(p); })});
+    });
+    var d0=new Date(), todayK=d0.getFullYear()*10000+(d0.getMonth()+1)*100+d0.getDate();
+    var want=st.commFilter;
+    var list=[];
+    Object.keys(by).forEach(function(mid){
+      var pr=pmap[mid]; if(!pr) return;
+      var m=pr.m, ents=by[mid];
+      var going=ents.filter(function(e){ return e.status==="◎"||e.status==="○"; });
+      var maybe=ents.filter(function(e){ return e.status==="△"; });
+      if(!going.length && !maybe.length) return;
+      var isUp = m._k>=todayK;
+      if((want==="up")!==isUp) return;
+      /* 日ごとにまとめる */
+      var offs={0:true};
+      going.forEach(function(e){ e.plan.forEach(function(p){ offs[p.o||0]=true; }); });
+      var keys=Object.keys(offs).map(Number).sort(function(a,b){ return a-b; });
+      var days=keys.map(function(o){
+        var pd=self.planDay(m,o);
+        var groups={}, order=[];
+        going.forEach(function(e){
+          var items=e.plan.filter(function(p){ return (p.o||0)===o; });
+          var parts=[];
+          items.forEach(function(p){
+            if(p.mv){
+              var tl=(p.t||[]).filter(function(x){ return x && x!=="未定"; }).join("・");
+              var nn=String(p.n||""), tx=!nn ? (tl||"移動") : ((!tl || nn.indexOf(tl)>=0) ? nn : tl+" "+nn);
+              parts.push(tx);
+            }
+            if(p.st) parts.push("宿泊"+(p.h?"（"+p.h+"）":""));
+          });
+          var text=parts.join("、"), dim=false;
+          if(!text){ if(o!==0) return; text="移動・宿泊は未入力"; dim=true; }
+          var k=text+"|"+dim;
+          if(!groups[k]){ groups[k]={text:text, dim:dim, names:[]}; order.push(k); }
+          groups[k].names.push(e.me ? e.name+"（あなた）" : e.name);
+        });
+        var rel=pd.rel, isDay=(o===0);
+        return {date:pd.date, rel:rel,
+          relBg: isDay?"rgba(240,198,74,.22)":"rgba(255,255,255,.08)", relFg: isDay?"#ffdf8a":"rgba(255,255,255,.7)",
+          lines: order.map(function(k){ var g=groups[k];
+            return {names:g.names.join("、"), text:g.text, fg:g.dim?"rgba(255,255,255,.4)":"rgba(255,255,255,.9)",
+              bar: g.dim?"rgba(255,255,255,.18)":(isDay?"#f0c64a":"#8ab6f6")}; })};
+      }).filter(function(d){ return d.lines.length; });
+      var dow0=String(m.dow).split("・")[0];
+      var dcol=(dow0==="日"||String(m.dow).indexOf("祝")>=0)?"#ff9d92":(dow0==="土"?"#a3c6ff":"rgba(255,255,255,.92)");
+      list.push({k:m._k, c:{id:mid, md:m.date, dowko:dow0+" "+(m.ko||""), dcol:dcol,
+        opp:m.opp, ha:m.home?"HOME":"AWAY", haC:m.home?"#f0c64a":"#a8c8f0",
+        venue:m.venue||"",
+        rowBg: m.home?"linear-gradient(180deg,rgba(240,198,74,.28),rgba(240,198,74,.12))":"linear-gradient(180deg,rgba(138,182,246,.28),rgba(138,182,246,.12))",
+        rowBd: m.home?"rgba(240,198,74,.42)":"rgba(138,182,246,.42)",
+        count: going.length?("参戦 "+going.length+"人"):"検討中のみ",
+        days:days, hasMaybe:maybe.length>0,
+        maybe:maybe.map(function(e){ return e.me?e.name+"（あなた）":e.name; }).join("、")}});
+    });
+    list.sort(function(a,b){ return want==="up" ? a.k-b.k : b.k-a.k; });
+    vals.commMatches=list.map(function(x){ return x.c; });
+    vals.commEmpty = !list.length && !st.sharedErr;
+    vals.commEmptyTitle = want==="up" ? "これからの参戦予定はまだありません" : "過去の参戦はまだありません";
+    return vals;
   }
 
   /* ══ スタジアム位置マーカー（元アプリ renderMapModal の移植） ══ */
@@ -8520,21 +7938,6 @@ class Component extends DCLogic {
       }
     }
     this.paintPrefShape();
-    if(this.state.tab==="comm" && this.state.commView==="social"){
-      var h=this._heat||{rows:[],max:1};
-      var byName={}; h.rows.forEach(function(r){ byName[r.name]=r; });
-      var sigH="h|"+h.key+"|"+h.max+"|"+h.rows.map(function(r){ return r[h.key]; }).join(",");
-      var elH=this.heatRef && this.heatRef.current;
-      if(elH && elH.__vgPaintSig===sigH) return;
-      if(elH) elH.__vgPaintSig=sigH;
-      mount(this.heatRef, function(name){
-        var r=byName[name]; if(!r || !r[h.key]) return "rgba(255,255,255,.07)";
-        var t=Math.pow(r[h.key]/h.max, .6);
-        return h.key==="visitors"
-          ? "rgba("+Math.round(60+120*t)+","+Math.round(120+90*t)+","+Math.round(190+50*t)+","+(0.22+0.72*t).toFixed(2)+")"
-          : "rgba("+Math.round(200+40*t)+","+Math.round(150+60*t)+","+Math.round(60+70*t)+","+(0.20+0.74*t).toFixed(2)+")";
-      });
-    }
   }
 
   renderVals(){
@@ -8799,27 +8202,6 @@ class Component extends DCLogic {
           onTap: function(){ self.haptic(8); self.setState({filter:f[0]}); self.dismissSheet(); }
         };
       });
-    } else if(this.state.sheet==="group"){
-      sheetTitle = "グループ";
-      var glist = (this.state.grp && this.state.grp.list) || [];
-      var gNameCount={}; glist.forEach(function(x){ gNameCount[x.name]=(gNameCount[x.name]||0)+1; });
-      sheetItems = glist.map(function(x){
-        var on = x.group_id===self.state.grp.viewId;
-        var lbl = x.name; if(gNameCount[x.name]>1 && x.invite_code) lbl += "（"+x.invite_code+"）";
-        return {
-          label: lbl, count: ((x.members&&x.members.length) ? (x.members.length+1)+"名" : ""),
-          check: on ? "✓" : "",
-          bg: on ? "rgba(240,198,74,.16)" : "rgba(255,255,255,.055)",
-          bd: on ? "rgba(240,198,74,.36)" : "rgba(255,255,255,.1)",
-          onTap: function(){
-            self.haptic(8);
-            self._detailFor=null;
-            self.dismissSheet();
-            self.gset({viewId:x.group_id, memOpen:false, renameOpen:false}, true);
-            if(window.VGSync && self.state.user) self.loadGroupDetail(x.group_id);
-          }
-        };
-      });
     }
     var fLabel = "すべて";
     this.filterOptions(all).forEach(function(f){ if(f[0]===self.state.filter) fLabel = f[1]; });
@@ -8939,17 +8321,14 @@ class Component extends DCLogic {
         if(!window.confirm("アカウントと、クラウド・この端末に保存された全ての参戦記録を削除します。\n元に戻せません。よろしいですか？")) return;
         VGSync.deleteAccount().then(function(err){
           if(err){ self.toast("削除できませんでした："+err); return; }
-          self._commWant=null; self._grpLoaded=false; self._detailFor=null;
+          self._sharedAt=0;
           self.lsSet("vegalta-mode","local");
-          try{ localStorage.removeItem(self.GKEY()); }catch(e){}
-          try{ localStorage.removeItem(self.NKEY()); }catch(e){}
-          self.setState({user:null, acct:false, commData:null, rec:{}, gate:"pick", nick:"",
-            grp:{list:[], viewId:null, nick:"", onboard:false,
-              memOpen:false, renameOpen:false, nameInp:"", codeInp:"", renameInp:"", errC:"", errJ:"", errR:""}});
+          try{ localStorage.removeItem("vegalta-line-name"); }catch(e){}
+          self.setState({user:null, acct:false, shared:null, lineName:"", rec:{}, gate:"pick"});
           self.toast("アカウントを削除しました");
         });
       },
-      nickDraft: this.state.nick,
+      acctName: this.state.lineName || this.ls("vegalta-line-name") || "（LINEの名前を取得中）",
       acctStats: (function(){
         var key = self.seasonById(self.state.seasonId).key;
         var at = self.ls(key+"::at");
@@ -8964,15 +8343,6 @@ class Component extends DCLogic {
       openAcct: function(){ self.haptic(10); self.setState({acct:true}); },
       closeAcct: function(){ self.haptic(6); self.setState({acct:false}); },
       acctToLogin: function(){ self.haptic(12); self.setState({acct:false, gate:"pick", gateMsg:""}); },
-      onNick: function(e){ self.setState({nick:e.target.value}); },
-      saveNick: function(){
-        self.haptic(12);
-        var nk=String(self.state.nick||"").trim();
-        self.lsSet("vegalta-nickname", nk);
-        self.gset({nick:nk});   /* グループ画面の表示名にも即反映させる */
-        if(window.VGSync && self.state.user) VGSync.updateNickname(nk);
-        self.toast("表示名を保存しました");
-      },
       legalOpen: !!this.state.legal,
       legalIsTerms: this.state.legal==="terms",
       legalIsPrivacy: this.state.legal==="privacy",
