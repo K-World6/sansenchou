@@ -4210,6 +4210,22 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
               </sc-for>
             </div>
           </sc-if>
+          <sc-if value="{{ sec.hasList }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column">
+              <sc-for list="{{ sec.list }}" as="it" hint-placeholder-count="3">
+                <div style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.07)">
+                  <div style="flex:none;width:78px;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.62);font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap">{{ it.date }}<div style="font-size:8.5px;font-weight:600;color:rgba(255,255,255,.38);white-space:nowrap">{{ it.comp }}</div></div>
+                  <span style="flex:none;width:7px;height:7px;border-radius:50%;background:{{ it.hc }}" aria-label="{{ it.ha }}"></span>
+                  <div style="flex:1;min-width:0;font-size:12.5px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ it.opp }}<span style="margin-left:6px;font-size:9px;font-weight:700;color:rgba(255,255,255,.5)">{{ it.pk }}</span></div>
+                  <span class="vg-shineHost" style="flex:none;display:flex;align-items:center;gap:3px;padding:3px 8px;border-radius:7px;background:{{ it.ocBadge }};animation:{{ it.shineAnim }};box-shadow:inset 0 0 0 .6px {{ it.ocBd }},0 1px 3px rgba(0,0,0,.5);font-size:13px;font-weight:800;line-height:1;color:{{ it.ocMark }};font-variant-numeric:tabular-nums">
+                    <span>{{ it.gf }}</span><svg sc-camel-view-box="0 0 16 16" width="10" height="10" aria-hidden="true" style="flex:none;overflow:visible"><path d="{{ it.ocPath }}" fill="{{ it.ocFill }}" stroke="{{ it.ocMark }}" stroke-width="2.4" stroke-linejoin="round"></path></svg><span>{{ it.ga }}</span>
+                  </span>
+                  <span aria-label="{{ it.stLabel }}" style="position:relative;flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:800;color:#fff;background-image:{{ it.sFill }};box-shadow:inset 0 0 0 .6px {{ it.sRing }},0 1px 4px -1px rgba(0,0,0,.75)">{{ it.glyph }}</span>
+                </div>
+              </sc-for>
+              <sc-if value="{{ sec.noList }}" hint-placeholder-val="{{ false }}"><p style="margin:6px 0 0;font-size:10.5px;color:rgba(255,255,255,.5);text-align:center">結果が出た試合はまだありません</p></sc-if>
+            </div>
+          </sc-if>
           <sc-if value="{{ sec.note }}" hint-placeholder-val="{{ false }}">
             <p style="margin:6px 0 0;font-size:9.5px;color:rgba(255,255,255,.4)">{{ sec.note }}</p>
           </sc-if>
@@ -7508,9 +7524,37 @@ class Component extends DCLogic {
             {color:RC.h.c, w:this.cn(s.w.h), d:this.cn(s.d.h), l:this.cn(s.l.h)},
             {color:RC.a.c, w:this.cn(s.w.a), d:this.cn(s.d.a), l:this.cn(s.l.a)},
             {color:RC.t.c, w:this.cn(s.w.t), d:this.cn(s.d.t), l:this.cn(s.l.t)}
-          ]}
+          ]},
+        this.dashResultList()
       ]
     };
+  }
+
+  /* 成績タブの試合結果一覧（参戦帳と同じ 2〇0 札 + 参戦スタンプ） */
+  dashResultList(){
+    var self=this;
+    var BG={win:"linear-gradient(105deg,transparent 34%,rgba(255,255,255,.95) 50%,transparent 66%) 0 0/260% 100% no-repeat,linear-gradient(160deg,#fff1b8,#f2c94c 45%,#c9961c)",lose:"linear-gradient(160deg,#3a3f47,#15181d 60%,#050608)",draw:"linear-gradient(160deg,#eef1f5,#b9c1cb 60%,#949eaa)"};
+    var BD={win:"rgba(255,244,200,.9)",lose:"rgba(255,255,255,.28)",draw:"rgba(255,255,255,.75)"};
+    var MK={win:"#3a2a00",lose:"#ffffff",draw:"#1f252d"};
+    var list=[];
+    this.scopedPairs(this.state.scope).forEach(function(pr){
+      var m=pr.m, oc=self.outcome(m);
+      if(!oc) return;
+      var st=pr.r.s, stC=st?self.STATUS_COLOR[st]:"rgba(255,255,255,.30)";
+      var ss=self.sealStyle(stC);
+      list.push({
+        id:pr.sid+m.id, date:m.date+"（"+(m.dow||"")+"）", comp:m.comp+(m.round?" "+m.round:""),
+        opp:self.CITY_SHORT[m.opp]||m.opp, hc:m.home?"#f0c64a":"#5b9bf0", ha:m.home?"HOME":"AWAY",
+        gf:m.result.gf, ga:m.result.ga,
+        pk:(m.result.pk&&m.result.pk.gf!=null)?("PK "+m.result.pk.gf+"-"+m.result.pk.ga):"",
+        ocPath:(oc==="draw")?"M8 1.6L14.6 13.6H1.4Z":"M1.8 8a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z",
+        ocFill:(oc==="lose")?"#ffffff":"none", ocMark:MK[oc], ocBadge:BG[oc], ocBd:BD[oc],
+        shineAnim:(oc==="win")?("vgShine "+(3.6+(self.hash01(m.id+"a")*2.4)).toFixed(1)+"s ease-in-out "+(-self.hash01(m.id)*6).toFixed(1)+"s infinite"):"none",
+        glyph:st?self.STATUS_GLYPH[st]:"未", sFill:ss.fill, sRing:ss.ring, stLabel:st?self.STATUS_LABEL[st]:"未選択"
+      });
+    });
+    list.reverse();
+    return {title:"試合結果（新しい順）", note:"", hasList:true, list:list, noList:list.length===0};
   }
 
   /* ══ 支出 ══ */
