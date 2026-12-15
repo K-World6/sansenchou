@@ -5116,7 +5116,10 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
           <sc-if value="{{ gateIsPick }}" hint-placeholder-val="{{ true }}">
             <div style="display:flex;flex-direction:column;gap:9px;margin-bottom:12px">
               <sc-if value="{{ gateLineOn }}" hint-placeholder-val="{{ false }}">
-                <button sc-camel-on-click="{{ gateLine }}" style="width:100%;padding:14px 12px;border-radius:6px;border:0;font-weight:800;letter-spacing:.08em;font-size:14.5px;font-family:inherit;cursor:pointer;background:#06c755;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)">LINEでログイン</button>
+                <button sc-camel-on-click="{{ gateLine }}" style="width:100%;padding:14px 12px;border-radius:6px;border:0;font-weight:800;letter-spacing:.08em;font-size:14.5px;font-family:inherit;cursor:pointer;background:#06c755;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)">{{ gateLineLabel }}</button>
+                <sc-if value="{{ gateNotInLine }}" hint-placeholder-val="{{ false }}">
+                  <button sc-camel-on-click="{{ gateCopyLink }}" style="width:100%;padding:10px 12px;border-radius:6px;border:1px solid rgba(6,199,85,.55);background:rgba(6,199,85,.12);color:#d8ffe8;font-weight:700;letter-spacing:.06em;font-size:12.5px;font-family:inherit;cursor:pointer">リンクをコピー（LINEに送る）</button>
+                </sc-if>
               </sc-if>
               <button sc-camel-on-click="{{ gateToLocal }}" style="width:100%;position:relative;padding:14px 12px;border-radius:6px;font-weight:800;letter-spacing:.1em;font-size:14.5px;font-family:inherit;cursor:pointer;overflow:hidden;background:#131e33;color:#e2c877;border:1px solid rgba(240,198,74,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 14px rgba(0,0,0,.4);transition:transform .09s cubic-bezier(.32,.72,0,1);animation:gbIn .5s cubic-bezier(.22,.9,.3,1) both .44s" style-active="transform:translateY(1px)">この端末だけで使う</button>
             </div>
@@ -8889,7 +8892,8 @@ class Component extends DCLogic {
 
     /* ゲート */
     var g = this.state.gate;
-    var gateLead = g==="pick" ? "LINEでログインすると、記録がクラウドに保存され、別の端末でも同じ記録を見られます。"
+    var inLineUA = /Line\//i.test(navigator.userAgent||"");
+    var gateLead = g==="pick" ? (inLineUA ? "LINEでログインすると、記録がクラウドに保存され、別の端末でも同じ記録を見られます。" : "このアプリは、LINEで開いて使います。LINEで開くと、ログインの手間なく記録がクラウドに保存されます。")
       : g==="reg" ? "新しくアカウントを作ります。メールアドレスとパスワードを決めてください。"
       : g==="login" ? "登録済みのアカウントでログインします。"
       : g==="forgot" ? "パスワードの再設定。登録したメールアドレスに、再設定用のリンクを送ります。"
@@ -9139,7 +9143,23 @@ class Component extends DCLogic {
       jumpTop: function(){ self.haptic(6); if(self.scrollRef.current) self.scrollRef.current.scrollTo({top:0, behavior:"smooth"}); },
       jumpBottom: function(){ self.haptic(6); var el=self.scrollRef.current; if(el) el.scrollTo({top:el.scrollHeight, behavior:"smooth"}); },
       gateLineOn: !!(window.VGSync && window.VGSync.liffId),
-      gateLine: function(){ self.haptic(12); self.lineAuth(false); },
+      gateLineLabel: /Line\//i.test(navigator.userAgent||"") ? "LINEでログイン" : "LINEで開く",
+      gateNotInLine: !/Line\//i.test(navigator.userAgent||""),
+      gateLine: function(){
+        self.haptic(12);
+        if(/Line\//i.test(navigator.userAgent||"")){ self.lineAuth(false); return; }
+        var id=(window.VGSync && window.VGSync.liffId) || "";
+        if(id) location.href = "https://liff.line.me/" + id;
+      },
+      gateCopyLink: function(){
+        self.haptic(8);
+        var url="https://liff.line.me/" + ((window.VGSync && window.VGSync.liffId) || "");
+        var done=function(){ self.toast("リンクをコピーしました。LINEのトークに貼って開いてください"); };
+        try{
+          if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(done, function(){ self.toast(url); }); return; }
+        }catch(e){}
+        self.toast(url);
+      },
       acctLineOn: !!(this.state.user && window.VGSync && window.VGSync.liffId && !/@line\.invalid$/.test(this.state.user.email||"")),
       acctLine: function(){ self.haptic(12); self.lineAuth(true); },
       gateToReg: function(){ self.haptic(8); self.setState({gate:"reg", gateMsg:""}); },
