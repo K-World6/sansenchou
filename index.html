@@ -3690,24 +3690,24 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
 @keyframes numPop{from{opacity:0;transform:scale(.86) translateY(6px)}to{opacity:1;transform:none}}
 @keyframes numRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* ── 常時アニメーション（控えめ。reduce-motion・文字入力中は止める） ── */
-@keyframes vgShine{0%,55%{background-position:140% 0,0 0}100%{background-position:-40% 0,0 0}}
-@keyframes vgShineV{0%,50%{background-position:0 150%,0 0}100%{background-position:0 -50%,0 0}}
-@keyframes vgBreathe{0%,100%{opacity:.62}50%{opacity:1}}
-@keyframes vgNext{0%,100%{opacity:.18}50%{opacity:.85}}
-@keyframes vgLights{0%{transform:translateX(-2.5%) rotate(-1.6deg);opacity:.55}50%{opacity:1}100%{transform:translateX(2.5%) rotate(1.6deg);opacity:.62}}
+@keyframes vgShine{0%,34%{background-position:140% 0,0 0}100%{background-position:-40% 0,0 0}}
+@keyframes vgShineV{0%,36%{background-position:0 150%,0 0}100%{background-position:0 -50%,0 0}}
+@keyframes vgBreathe{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes vgNext{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes vgLights{0%{transform:translateX(-5%) rotate(-2.8deg);opacity:.5}50%{opacity:1}100%{transform:translateX(5%) rotate(2.8deg);opacity:.58}}
 /* スタジアムの照明：左右の上端から淡い光の筋がゆっくり揺れる（本文の背面） */
 .vg-shell::before{content:"";position:absolute;left:-12%;right:-12%;top:-6%;height:78%;pointer-events:none;z-index:0;will-change:transform,opacity;transform-origin:50% 0;
   background:
-    conic-gradient(from 148deg at 14% 0%,transparent 0deg,rgba(255,238,178,.24) 9deg,transparent 21deg),
-    conic-gradient(from 166deg at 30% 0%,transparent 0deg,rgba(255,238,178,.13) 7deg,transparent 15deg),
-    conic-gradient(from 192deg at 86% 0%,transparent 0deg,rgba(188,214,255,.22) 9deg,transparent 21deg),
-    conic-gradient(from 178deg at 70% 0%,transparent 0deg,rgba(188,214,255,.12) 7deg,transparent 15deg);
+    conic-gradient(from 148deg at 14% 0%,transparent 0deg,rgba(255,238,178,.34) 9deg,transparent 21deg),
+    conic-gradient(from 166deg at 30% 0%,transparent 0deg,rgba(255,238,178,.2) 7deg,transparent 15deg),
+    conic-gradient(from 192deg at 86% 0%,transparent 0deg,rgba(188,214,255,.32) 9deg,transparent 21deg),
+    conic-gradient(from 178deg at 70% 0%,transparent 0deg,rgba(188,214,255,.2) 7deg,transparent 15deg);
   -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.5) 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.5) 55%,transparent 100%);
-  animation:vgLights 19s ease-in-out infinite alternate}
-.vg-breathe{animation:vgBreathe 9s ease-in-out infinite}
-.vg-next{position:absolute;inset:0;border-radius:13px;pointer-events:none;z-index:2;box-shadow:inset 0 0 0 1.4px rgba(246,208,102,.95),inset 0 0 16px rgba(246,208,102,.38);animation:vgNext 3.6s ease-in-out infinite;will-change:opacity}
-.vg-gtitle{background-image:linear-gradient(172deg,transparent 40%,rgba(255,252,235,.9) 50%,transparent 60%),linear-gradient(155deg,#f6e3a6 0%,#e1bf70 30%,#cb9c42 60%,#8a6b2a 100%) !important;background-size:100% 260%,100% 100% !important;background-repeat:no-repeat !important;animation:gtIn .9s cubic-bezier(.22,.9,.3,1) both .1s,vgShineV 7s ease-in-out 1.8s infinite !important}
-.vg-ttl{display:inline-block;text-shadow:none;color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(105deg,transparent 40%,rgba(255,252,235,.95) 50%,transparent 60%),linear-gradient(#f6d066,#f6d066);background-size:260% 100%,100% 100%;background-repeat:no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.95));animation:vgShine 6.5s ease-in-out 1s infinite}
+  animation:vgLights 11s ease-in-out infinite alternate}
+.vg-breathe{animation:vgBreathe 5.5s ease-in-out infinite}
+.vg-next{position:absolute;inset:0;border-radius:13px;pointer-events:none;z-index:2;box-shadow:inset 0 0 0 1.6px rgba(246,208,102,1),inset 0 0 20px rgba(246,208,102,.5),0 0 10px rgba(246,208,102,.35);animation:vgNext 2.2s ease-in-out infinite;will-change:opacity}
+.vg-gtitle{background-image:linear-gradient(172deg,transparent 40%,rgba(255,252,235,.9) 50%,transparent 60%),linear-gradient(155deg,#f6e3a6 0%,#e1bf70 30%,#cb9c42 60%,#8a6b2a 100%) !important;background-size:100% 260%,100% 100% !important;background-repeat:no-repeat !important;animation:gtIn .9s cubic-bezier(.22,.9,.3,1) both .1s,vgShineV 4.4s ease-in-out 1.2s infinite !important}
+.vg-ttl{display:inline-block;text-shadow:none;color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(105deg,transparent 36%,rgba(255,252,235,1) 50%,transparent 64%),linear-gradient(#f6d066,#f6d066);background-size:260% 100%,100% 100%;background-repeat:no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.95));animation:vgShine 4.2s ease-in-out .8s infinite}
 html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-next,html.vg-typing .vg-ttl,html.vg-typing .vg-shineHost,html.vg-typing .vg-gtitle{animation-play-state:paused !important}
 @media (prefers-reduced-motion:reduce){
   .vg-shell::before,.vg-breathe,.vg-next,.vg-ttl,.vg-shineHost{animation:none !important}
@@ -7626,9 +7626,9 @@ class Component extends DCLogic {
             cell.ocPath=(oc==="draw") ? "M8 1.6L14.6 13.6H1.4Z" : "M1.8 8a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z";
             cell.ocMark={win:"#3a2a00",lose:"#ffffff",draw:"#1f252d"}[oc];
             cell.ocFill=(oc==="lose") ? "#ffffff" : "none";
-            cell.ocBadge={win:"linear-gradient(105deg,transparent 38%,rgba(255,255,255,.75) 50%,transparent 62%) 0 0/260% 100% no-repeat,linear-gradient(160deg,#fff1b8,#f2c94c 45%,#c9961c)",lose:"linear-gradient(160deg,#3a3f47,#15181d 60%,#050608)",draw:"linear-gradient(160deg,#eef1f5,#b9c1cb 60%,#949eaa)"}[oc];
+            cell.ocBadge={win:"linear-gradient(105deg,transparent 34%,rgba(255,255,255,.95) 50%,transparent 66%) 0 0/260% 100% no-repeat,linear-gradient(160deg,#fff1b8,#f2c94c 45%,#c9961c)",lose:"linear-gradient(160deg,#3a3f47,#15181d 60%,#050608)",draw:"linear-gradient(160deg,#eef1f5,#b9c1cb 60%,#949eaa)"}[oc];
             cell.ocBadgeBd={win:"rgba(255,244,200,.9)",lose:"rgba(255,255,255,.28)",draw:"rgba(255,255,255,.75)"}[oc];
-            cell.shineAnim = (oc==="win") ? ("vgShine "+(6.5+(self.hash01(m.id+"a")*3)).toFixed(1)+"s ease-in-out "+(-self.hash01(m.id)*9).toFixed(1)+"s infinite") : "none";
+            cell.shineAnim = (oc==="win") ? ("vgShine "+(3.6+(self.hash01(m.id+"a")*2.4)).toFixed(1)+"s ease-in-out "+(-self.hash01(m.id)*6).toFixed(1)+"s infinite") : "none";
           }
           /* 相手はエンブレムで示す。画像が無いクラブだけ通称の文字にする */
           var cu=self.crestUrl(m.opp);
@@ -8475,12 +8475,12 @@ class Component extends DCLogic {
         ocMark: ({win:"#3a2a00",lose:"#ffffff",draw:"#1f252d"})[oc] || T.ink,
         ocFill: (oc==="lose") ? "#ffffff" : "none",
         /* 札の地色：勝ち＝金箔、負け＝黒、分け＝グレー。不透明な札にして券の色（HOME金）と区別する */
-        ocBadge: ({win:"linear-gradient(105deg,transparent 38%,rgba(255,255,255,.75) 50%,transparent 62%) 0 0/260% 100% no-repeat,linear-gradient(160deg,#fff1b8,#f2c94c 45%,#c9961c)",
+        ocBadge: ({win:"linear-gradient(105deg,transparent 34%,rgba(255,255,255,.95) 50%,transparent 66%) 0 0/260% 100% no-repeat,linear-gradient(160deg,#fff1b8,#f2c94c 45%,#c9961c)",
                    lose:"linear-gradient(160deg,#3a3f47,#15181d 60%,#050608)",
                    draw:"linear-gradient(160deg,#eef1f5,#b9c1cb 60%,#949eaa)"})[oc] || "none",
         ocBadgeBd: ({win:"rgba(255,244,200,.9)",lose:"rgba(255,255,255,.28)",draw:"rgba(255,255,255,.75)"})[oc] || "transparent",
         /* 勝ちの金バッジにだけ、ときどき光が走る。札ごとに周期をずらして一斉に光らないようにする */
-        shineAnim: (oc==="win") ? ("vgShine "+(6.5+(self.hash01(m.id+"a")*3)).toFixed(1)+"s ease-in-out "+(-self.hash01(m.id)*9).toFixed(1)+"s infinite") : "none",
+        shineAnim: (oc==="win") ? ("vgShine "+(3.6+(self.hash01(m.id+"a")*2.4)).toFixed(1)+"s ease-in-out "+(-self.hash01(m.id)*6).toFixed(1)+"s infinite") : "none",
         isNext: (self.nextMatchId()===m.id),
         gf: oc ? m.result.gf : "",
         ga: oc ? m.result.ga : "",
