@@ -3622,6 +3622,8 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
 @keyframes vgBarPulse{0%,100%{opacity:.55}50%{opacity:1}}
 .vg-cm-sweep{position:absolute;top:0;bottom:0;left:0;width:34%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,244,205,.14),transparent);animation:vgSweep 9s ease-in-out infinite}
 .vg-cm-bar{animation:vgBarPulse 3.2s ease-in-out infinite}
+/* LINEアプリ内で開いたとき、LINEの上部バーと見出しパネルが被らないよう少し下げる */
+@media (max-width:699px){html.vg-inline .vg-shell > header{top:calc(env(safe-area-inset-top, 0px) + 9px) !important}}
 html.vg-typing .vg-cm-sweep,html.vg-typing .vg-cm-bar{animation-play-state:paused !important}
 @media (prefers-reduced-motion:reduce){.vg-cm-sweep{display:none}.vg-cm-bar{animation:none !important}}
 @media (prefers-reduced-motion:reduce){
@@ -5219,6 +5221,12 @@ class Component extends DCLogic {
         setTimeout(function(){ selfL.lineBoot(); }, 300);
       }
     }catch(e){}
+    try{
+      if(/Line\//i.test(navigator.userAgent||"")){
+        document.documentElement.classList.add("vg-inline");
+        var selfI=this; setTimeout(function(){ selfI.fitTop(); }, 120); setTimeout(function(){ selfI.fitTop(); }, 600);
+      }
+    }catch(e){}
     this._touch = this.onTouchFx.bind(this);
     document.addEventListener("pointerdown", this._touch, {passive:true});
     this.bindViewport();
@@ -6406,9 +6414,26 @@ class Component extends DCLogic {
       self._kb = false;
       setTimeout(function(){
         if(self._kb) return;                     /* 別の入力欄へ移っただけなら何もしない */
-        try{ document.documentElement.classList.remove("vg-typing"); }catch(_){}
-        try{ window.scrollTo(0, 0); }catch(e){}  /* iOSが動かしたページ位置を戻す */
-        self.fitViewport(); self.fitBottom();
+        /* キーボードが閉じきるまで下メニューを隠したままにする。
+           閉じる途中で出すと、縮んだ枠の中央に出てから下へ動いてしまう */
+        var tries=0;
+        var done=function(){
+          if(self._kb) return;
+          try{ document.documentElement.classList.remove("vg-typing"); }catch(_){}
+          try{ window.scrollTo(0, 0); }catch(e){}  /* iOSが動かしたページ位置を戻す */
+          self.fitViewport(); self.fitBottom();
+        };
+        var check=function(){
+          if(self._kb) return;
+          var vv=window.visualViewport, full=window.innerHeight||0;
+          var closed = !vv || !vv.height || (full - vv.height) <= 120;
+          if(closed || tries++ > 16){
+            /* 先に枠の高さを元に戻し、その次のフレームでメニューを出す */
+            self.fitViewport();
+            requestAnimationFrame(function(){ requestAnimationFrame(done); });
+          } else setTimeout(check, 50);
+        };
+        check();
       }, 80);
     };
     document.addEventListener("focusin", this._focIn);
