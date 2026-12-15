@@ -3942,10 +3942,13 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
           <div style="flex:none;width:74px;align-self:stretch;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding-left:8px;margin-left:{{ row.stubGap }};border-left:{{ row.stubBorder }};border-radius:{{ row.stubRadius }};background-image:{{ row.stubBg }};backdrop-filter:{{ row.stubBlur }};-webkit-backdrop-filter:{{ row.stubBlur }};box-shadow:{{ row.stubEdge }};transform:{{ row.stubTilt }};-webkit-mask-image:{{ row.stubMask }};-webkit-mask-size:{{ row.stubMaskSize }};-webkit-mask-repeat:{{ row.stubMaskRepeat }};mask-image:{{ row.stubMask }};mask-size:{{ row.stubMaskSize }};mask-repeat:{{ row.stubMaskRepeat }};transition:background .4s cubic-bezier(.32,.72,0,1),box-shadow .4s cubic-bezier(.32,.72,0,1),margin-left .42s var(--pop),transform .42s var(--pop)">
             <span style="flex:none;max-width:100%;text-align:center;font-size:9.5px;line-height:1.3;font-weight:800;letter-spacing:.01em;color:{{ row.inkSub }};transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">{{ row.comp }}</span>
             <sc-if value="{{ row.isResult }}" hint-placeholder-val="{{ false }}">
-              <span aria-label="{{ row.outcome }}" style="position:relative;flex:none;width:52px;height:52px;line-height:1">
-                <span aria-hidden="true" style="position:absolute;inset:0;background:{{ row.ocPanel }};clip-path:{{ row.ocClip }};box-shadow:{{ row.ocPanelSh }};filter:drop-shadow(0 2px 5px rgba(0,0,0,.5))"></span>
-                <span style="position:absolute;inset:0;z-index:1;display:grid;place-items:center;font-size:{{ row.ocFs }};font-weight:800;letter-spacing:-.03em;color:{{ row.ocInk }};font-variant-numeric:tabular-nums;text-shadow:{{ row.ocSh }}">{{ row.score }}</span>
-                <span style="position:absolute;left:0;right:0;top:50%;margin-top:{{ row.ocPkY }};z-index:1;text-align:center;font-size:7.5px;font-weight:800;letter-spacing:-.03em;line-height:1;color:{{ row.ocInk }};opacity:.72;font-variant-numeric:tabular-nums">{{ row.pk }}</span>
+              <span aria-label="{{ row.outcome }} {{ row.score }}" style="position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1">
+                <span style="display:flex;align-items:center;gap:3px;font-size:21px;font-weight:800;letter-spacing:-.02em;color:{{ row.ink }};font-variant-numeric:tabular-nums">
+                  <span>{{ row.gf }}</span>
+                  <svg sc-camel-view-box="0 0 16 16" width="15" height="15" aria-hidden="true" style="flex:none;overflow:visible"><path d="{{ row.ocPath }}" fill="{{ row.ocFill }}" stroke="{{ row.ocMark }}" stroke-width="2" stroke-linejoin="round"></path></svg>
+                  <span>{{ row.ga }}</span>
+                </span>
+                <span style="font-size:8.5px;font-weight:800;letter-spacing:-.01em;line-height:1;color:{{ row.inkSub }};font-variant-numeric:tabular-nums">{{ row.pk }}</span>
               </span>
             </sc-if>
             <sc-if value="{{ row.hasStamp }}" hint-placeholder-val="{{ false }}">
@@ -7470,7 +7473,7 @@ class Component extends DCLogic {
           crestLabel: cf.label,
           when:m.date+"（"+m.dow+"） "+m.ko,
           venue:m.venue,
-          result: oc ? ({win:"○",draw:"△",lose:"●"}[oc]+" "+m.result.gf+"-"+m.result.ga+(m.result.pk?("（PK "+m.result.pk.gf+"-"+m.result.pk.ga+"）"):"")) : "",
+          result: oc ? (m.result.gf+{win:"○",draw:"△",lose:"●"}[oc]+m.result.ga+(m.result.pk?("（PK "+m.result.pk.gf+"-"+m.result.pk.ga+"）"):"")) : "",
           hasResult: !!oc,
           glyph:sl.g, gcolor:sl.c,
           sFill:this.sealStyle(sl.c).fill, sRing:this.sealStyle(sl.c).ring, sGlow:this.sealStyle(sl.c).glow,
@@ -8252,19 +8255,12 @@ class Component extends DCLogic {
         tkMaskRepeat: (r.s === "◎") ? "no-repeat,no-repeat,no-repeat,repeat-y,repeat-y" : "no-repeat,no-repeat",
         outcome: oc ? ({win:"勝",draw:"分",lose:"負"}[oc]) : "",
         outcomeColor: ocColor,
-        /* 勝ち＝白丸、負け＝黒丸、引き分け＝三角 */
-        ocPanel: (oc==="win")  ? "radial-gradient(62% 58% at 38% 30%,#ffffff,#eef2f7 58%,#cfd8e3 100%)"
-               : (oc==="lose") ? "radial-gradient(62% 58% at 38% 30%,#3c434e,#1d222b 58%,#0c0f15 100%)"
-               :                 "linear-gradient(160deg,#f3f6fa,#d6dfe9 60%,#b9c5d3)",
-        ocClip: (oc==="draw") ? "polygon(50% 0%,100% 97%,0% 97%)" : "circle(46% at 50% 50%)",
-        ocPanelSh: (oc==="lose")
-                 ? "inset 0 1.4px 0 rgba(255,255,255,.30),inset 0 -1.4px 0 rgba(0,0,0,.5)"
-                 : "inset 0 1.4px 0 rgba(255,255,255,.95),inset 0 -1.4px 0 rgba(90,105,125,.32)",
-        ocInk: (oc==="lose") ? "#ffffff" : "#1b222c",
-        ocSh: (oc==="lose") ? "0 1px 2px rgba(0,0,0,.75)" : "0 1px 1px rgba(255,255,255,.65)",
-        ocFs: (oc==="draw") ? "13px" : "16px",
-        /* スコアの真下に少しだけ空けて置く */
-        ocPkY: (oc==="draw") ? "9px" : "10px",
+        /* 結果は「2〇0」「0●2」「0△0」の形（勝ち＝白丸、負け＝黒丸、引き分け＝三角） */
+        ocPath: (oc==="draw") ? "M8 1.6L14.6 13.6H1.4Z" : "M1.8 8a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z",
+        ocMark: (oc==="draw") ? T.ink : ocColor,
+        ocFill: (oc==="lose") ? ocColor : "none",
+        gf: oc ? m.result.gf : "",
+        ga: oc ? m.result.ga : "",
         score: oc ? (m.result.gf+"-"+m.result.ga) : "",
         pk: (oc && m.result.pk) ? ("PK "+m.result.pk.gf+"-"+m.result.pk.ga) : "",
         dowS: String(m.dow).split("・")[0],
