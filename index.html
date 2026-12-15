@@ -3943,10 +3943,13 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
             <span style="flex:none;max-width:100%;text-align:center;font-size:9.5px;line-height:1.3;font-weight:800;letter-spacing:.01em;color:{{ row.inkSub }};transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">{{ row.comp }}</span>
             <sc-if value="{{ row.isResult }}" hint-placeholder-val="{{ false }}">
               <span aria-label="{{ row.outcome }} {{ row.score }}" style="position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1">
-                <span style="display:flex;align-items:center;gap:2px;padding:4px 8px;border-radius:9px;text-shadow:none;background:{{ row.ocBadge }};box-shadow:inset 0 0 0 1px {{ row.ocBadgeBd }},0 2px 6px rgba(0,0,0,.45);font-size:19px;font-weight:800;letter-spacing:-.02em;color:{{ row.ocMark }};font-variant-numeric:tabular-nums">
+                <span style="position:relative;display:flex;align-items:center;gap:2px;padding:4px 8px;border-radius:9px;text-shadow:none;background:{{ row.ocBadge }};box-shadow:inset 0 0 0 1px {{ row.ocBadgeBd }},0 2px 6px rgba(0,0,0,.45);font-size:19px;font-weight:800;letter-spacing:-.02em;color:{{ row.ocMark }};font-variant-numeric:tabular-nums">
                   <span>{{ row.gf }}</span>
                   <svg sc-camel-view-box="0 0 16 16" width="13" height="13" aria-hidden="true" style="flex:none;overflow:visible"><path d="{{ row.ocPath }}" fill="{{ row.ocFill }}" stroke="{{ row.ocMark }}" stroke-width="2" stroke-linejoin="round"></path></svg>
                   <span>{{ row.ga }}</span>
+                  <sc-if value="{{ row.miniStamp }}" hint-placeholder-val="{{ false }}">
+                      <span aria-label="{{ row.miniLabel }}" style="position:absolute;right:-12px;bottom:-13px;z-index:2;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;background:{{ row.miniBg }};box-shadow:inset 0 0 0 1.2px rgba(255,255,255,.55),inset 0 0 0 2.6px {{ row.miniBg }},inset 0 0 0 3.2px rgba(255,255,255,.35),0 2px 4px rgba(0,0,0,.55);transform:rotate({{ row.sealRot }});animation:{{ row.sealAnim }};--sr:{{ row.sealRot }}"><b style="position:relative;top:-.5px;font-family:'Yuji Syuku','Shippori Mincho','Hiragino Mincho ProN',serif;font-size:12.5px;font-weight:700;line-height:1;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.45)">{{ row.glyph }}</b></span>
+                    </sc-if>
                 </span>
                 <span style="font-size:8.5px;font-weight:800;letter-spacing:-.01em;line-height:1;color:{{ row.inkSub }};font-variant-numeric:tabular-nums">{{ row.pk }}</span>
               </span>
@@ -8271,6 +8274,10 @@ class Component extends DCLogic {
         pk: (oc && m.result.pk) ? ("PK "+m.result.pk.gf+"-"+m.result.pk.ga) : "",
         dowS: String(m.dow).split("・")[0],
         hasStamp: !!r.s && !oc,
+        /* 結果が出た試合でも参戦状況（済・予・検・非）を小さな判子で結果札の右下に添える */
+        miniStamp: !!r.s && !!oc,
+        miniBg: r.s ? self.STATUS_COLOR[r.s] : "transparent",
+        miniLabel: r.s ? self.STATUS_LABEL[r.s] : "",
         noStamp: !r.s && !oc,
         sealFill: r.s ? ("radial-gradient(68% 58% at 66% 74%,rgba(0,0,0,.2),rgba(0,0,0,0) 62%),linear-gradient(180deg,"+self.hexA(self.STATUS_COLOR[r.s],.2)+","+self.hexA(self.STATUS_COLOR[r.s],.1)+"),linear-gradient(180deg,rgba(18,30,52,.5),rgba(12,22,40,.5))") : "none",
         sealRing: r.s ? self.hexA(self.STATUS_COLOR[r.s],.92) : "transparent",
