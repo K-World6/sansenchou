@@ -4976,7 +4976,7 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
               <div style="font-size:12.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">3. データの消失について</div>
               <p style="margin:6px 0 0;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74)">次の場合、記録が失われる可能性があります。あらかじめご了承ください。</p>
               <ul style="margin:6px 0 0;padding-left:17px;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74)">
-                <li>「この端末だけで使う」を選択し、ブラウザのサイトデータを削除した場合</li>
+                <li>LINEアカウントの削除・変更などで、ログインできなくなった場合</li>
                 <li>利用しているクラウドサービスの障害・仕様変更・停止</li>
                 <li>本アプリの不具合、開発の中止</li>
               </ul>
@@ -5008,15 +5008,15 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
               <div style="font-size:12.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">1. 収集する情報</div>
               <p style="margin:6px 0 0;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74)">本アプリは、次の情報を取り扱います。</p>
               <ul style="margin:6px 0 0;padding-left:17px;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74)">
-                <li><b style="color:#fff">メールアドレス</b>（メール登録を選択した場合のみ）</li>
+                <li><b style="color:#fff">LINEのユーザーID・表示名</b>（LINEログイン時にLINEから受け取ります。メールアドレスや電話番号は取得しません）</li>
                 <li><b style="color:#fff">参戦記録</b>（各試合の参戦ステータス、交通手段・宿泊のメモ）</li>
               </ul>
-              <p style="margin:6px 0 0;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74);text-wrap:pretty">「この端末だけで使う」を選択した場合、<b style="color:#fff">本アプリは外部のサーバーと一切通信しません。</b>記録はお使いの端末内にのみ保存され、運営者は何も受け取りません。同期に必要なプログラムは、メール登録を選んだときに初めて読み込まれます。</p>
+              <p style="margin:6px 0 0;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74);text-wrap:pretty">LINEのパスワードや友だち・トーク内容など、上記以外のLINEの情報は取得しません。</p>
             </div>
             <div>
               <div style="font-size:12.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">2. 利用目的</div>
               <ul style="margin:6px 0 0;padding-left:17px;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74)">
-                <li>メールアドレス：本人確認（ログインリンクの送信）、および記録を端末間で同期するため</li>
+                <li>LINEのユーザーID・表示名：本人確認（ログイン）、および記録を端末間で同期するため</li>
                 <li>参戦記録：本人に表示・同期するため</li>
               </ul>
               <p style="margin:6px 0 0;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74)">広告配信や、マーケティング目的での利用は行いません。</p>
@@ -5025,15 +5025,16 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
               <div style="font-size:12.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">3. 第三者への提供</div>
               <p style="margin:6px 0 0;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74)">運営者は、<b style="color:#fff">取得した情報を第三者に販売・提供しません。</b>ただし、以下のサービスを利用しています。</p>
               <ul style="margin:6px 0 0;padding-left:17px;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74)">
-                <li><b style="color:#fff">GitHub Pages</b>（本アプリの配信）— 利用モードにかかわらず、ページの表示時に通信が発生します</li>
-                <li><b style="color:#fff">Supabase</b>（データベース・認証）— メール登録を選んだ場合のみ</li>
-                <li><b style="color:#fff">esm.sh</b>（同期プログラムの配信）— メール登録を選んだ場合のみ</li>
+                <li><b style="color:#fff">GitHub Pages</b>（本アプリの配信）— ページの表示時に通信が発生します</li>
+                <li><b style="color:#fff">LINE</b>（LINEログイン・LINEミニアプリ）— ログインのため</li>
+                <li><b style="color:#fff">Supabase</b>（データベース・認証）— 記録の保存と同期のため</li>
+                <li><b style="color:#fff">esm.sh ほか</b>（同期プログラムの配信）</li>
               </ul>
               <p style="margin:6px 0 0;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74)">法令に基づく開示要請があった場合は、この限りではありません。</p>
             </div>
             <div>
               <div style="font-size:12.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">4. 他の利用者からの見え方</div>
-              <p style="margin:6px 0 0;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74);text-wrap:pretty"><b style="color:#fff">あなたの参戦記録やメールアドレスが、他の利用者に個人単位で公開されることはありません。</b>データベース側の権限設定（行レベルセキュリティ）により、各利用者は自分の記録のみにアクセスできます。</p>
+              <p style="margin:6px 0 0;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74);text-wrap:pretty"><b style="color:#fff">あなたの参戦記録やLINEの情報が、他の利用者に個人単位で公開されることはありません。</b>データベース側の権限設定（行レベルセキュリティ）により、各利用者は自分の記録のみにアクセスできます。</p>
             </div>
             <div>
               <div style="font-size:12.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">5. データの削除</div>
@@ -5401,7 +5402,8 @@ class Component extends DCLogic {
       sc.onload=res; sc.onerror=function(){ rej(new Error("LINEに接続できませんでした")); };
       document.head.appendChild(sc);
     });
-    load.then(function(){ return window.liff.init({liffId:id}); }).then(function(){
+    var guardT=new Promise(function(_,rej){ setTimeout(function(){ rej(new Error("LINEとの通信に時間がかかっています。もう一度お試しください")); }, 15000); });
+    Promise.race([load.then(function(){ return window.liff.init({liffId:id}); }), guardT]).then(function(){
       if(!window.liff.isLoggedIn()){
         /* 何度もログインへ移動してしまう場合は止める（無限ループ防止） */
         var tries=[], nowT=Date.now();
@@ -8947,29 +8949,6 @@ class Component extends DCLogic {
           self.toast("アカウントを削除しました");
         });
       },
-      acctLogout: function(){
-        self.haptic(10);
-        if(!window.VGSync) return;
-        var done=function(){
-          self.lsSet("vegalta-mode","local");
-          self._commWant=null; self._grpLoaded=false; self._detailFor=null; self._syncReady=null;
-          if(self._sheetT){ clearTimeout(self._sheetT); self._sheetT=null; }
-          try{ localStorage.removeItem(self.GKEY()); }catch(e){}
-          /* 表示名も端末から消す（別のアカウントで入り直したときに残らないように） */
-          try{ localStorage.removeItem(self.NKEY()); }catch(e){}
-          self.setState({
-            user:null, acct:false, syncState:null, commData:null, legal:null, sheet:null, sheetOut:false,
-            gate:"pick", gateMsg:"", gateEmail:"", gatePass:"", nick:"",
-            grp:{list:[], viewId:null, nick:"", onboard:false,
-              memOpen:false, renameOpen:false, nameInp:"", codeInp:"", renameInp:"", errC:"", errJ:"", errR:""}
-          });
-          self.toast("ログアウトしました");
-        };
-        try{
-          var pr = VGSync.signOut();
-          if(pr && pr.then) pr.then(done).catch(done); else done();
-        }catch(e){ done(); }
-      },
       nickDraft: this.state.nick,
       acctStats: (function(){
         var key = self.seasonById(self.state.seasonId).key;
@@ -9046,19 +9025,7 @@ class Component extends DCLogic {
       gateLineOn: !!(window.VGSync && window.VGSync.liffId),
       gateLineShow: !!(window.VGSync && window.VGSync.liffId) && !this.state.gateBusy,
       gateLineLabel: "LINEでログインする",
-      gateNotInLine: !/Line\//i.test(navigator.userAgent||""),
       gateLine: function(){ self.haptic(12); self.lineAuth(false); },
-      gateCopyLink: function(){
-        self.haptic(8);
-        var url="https://liff.line.me/" + ((window.VGSync && window.VGSync.liffId) || "");
-        var done=function(){ self.toast("リンクをコピーしました。LINEのトークに貼って開いてください"); };
-        try{
-          if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(done, function(){ self.toast(url); }); return; }
-        }catch(e){}
-        self.toast(url);
-      },
-      acctLineOn: !!(this.state.user && window.VGSync && window.VGSync.liffId && !/@line\.invalid$/.test(this.state.user.email||"")),
-      acctLine: function(){ self.haptic(12); self.lineAuth(true); },
       gateBusy: !!this.state.gateBusy,
     };
     Object.assign(out, this.dashVals(), this.costVals(), this.calVals(), this.mapVals(), this.wallVals(), this.commVals());
