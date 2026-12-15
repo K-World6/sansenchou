@@ -4249,7 +4249,7 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
             <span style="text-align:center;font-size:10px;font-weight:800;padding:3px 0;border-right:1px solid rgba(255,255,255,.22);border-bottom:1px solid rgba(255,255,255,.22);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)">金</span>
             <span style="text-align:center;font-size:10px;font-weight:800;padding:3px 0;border-right:1px solid rgba(255,255,255,.22);border-bottom:1px solid rgba(255,255,255,.22);text-shadow:0 1px 3px rgba(0,0,0,.8);color:#a3c6ff">土</span>
             <sc-for list="{{ cm.cells }}" as="cell" hint-placeholder-count="35">
-              <div sc-camel-on-click="{{ cell.onTap }}" style="position:relative;aspect-ratio:1;padding:2px 3px;border-right:1px solid rgba(255,255,255,.22);border-bottom:1px solid rgba(255,255,255,.22);transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.955);transition:transform .09s cubic-bezier(.32,.72,0,1)">
+              <div sc-camel-on-click="{{ cell.onTap }}" style="position:relative;aspect-ratio:1/1.28;padding:2px 3px;border-right:1px solid rgba(255,255,255,.22);border-bottom:1px solid rgba(255,255,255,.22);transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.955);transition:transform .09s cubic-bezier(.32,.72,0,1)">
                 <sc-if value="{{ cell.hasM }}" hint-placeholder-val="{{ false }}">
                   <span style="position:absolute;inset:0.5px;border-radius:5px;background:{{ cell.bg }};border:1px solid {{ cell.bd }};pointer-events:none;transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)"></span>
                 </sc-if>
@@ -4260,7 +4260,7 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
                       <sc-if value="{{ cell.pMv }}" hint-placeholder-val="{{ false }}"><span style="padding:1px 3px;border-radius:4px;background:#4fd1a5;color:#05281d;font-size:8px;font-weight:800;line-height:1.1">移動</span></sc-if>
                       <sc-if value="{{ cell.pSt }}" hint-placeholder-val="{{ false }}"><span style="padding:1px 3px;border-radius:4px;background:#b79cf0;color:#1c0f40;font-size:8px;font-weight:800;line-height:1.1">宿泊</span></sc-if>
                     </span>
-                    <span role="img" aria-label="{{ cell.pLabel }}" style="display:block;width:24px;height:14px;opacity:.85;background-image:{{ cell.pEmb }};background-size:{{ cell.pEmbSize }};background-position:center;background-repeat:no-repeat"></span>
+                    <span role="img" aria-label="{{ cell.pLabel }}" style="display:block;width:32px;height:21px;opacity:.9;background-image:{{ cell.pEmb }};background-size:{{ cell.pEmbSize }};background-position:center;background-repeat:no-repeat"></span>
                     <span style="font-size:7px;font-weight:800;letter-spacing:-.04em;color:rgba(190,255,230,.92);white-space:nowrap;text-shadow:0 1px 2px rgba(3,7,14,.9)">{{ cell.pRel }}</span>
                   </span>
                 </sc-if>
@@ -4280,7 +4280,7 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
                 <sc-if value="{{ cell.hasCrest }}" hint-placeholder-val="{{ false }}">
                   <span style="position:absolute;left:0;right:0;top:{{ cell.midTop }};transform:translateY(-50%);display:flex;justify-content:center;pointer-events:none">
                     <sc-if value="{{ cell.hasEmb }}" hint-placeholder-val="{{ false }}">
-                      <span role="img" aria-label="{{ cell.crestLabel }}" style="display:block;width:30px;height:22px;background-image:{{ cell.embBg }};background-size:{{ cell.embSize }};background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 1px 1.5px rgba(3,7,14,.75))"></span>
+                      <span role="img" aria-label="{{ cell.crestLabel }}" style="display:block;width:42px;height:32px;background-image:{{ cell.embBg }};background-size:{{ cell.embSize }};background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 1px 1.5px rgba(3,7,14,.75))"></span>
                     </sc-if>
                     <sc-if value="{{ cell.noEmb }}" hint-placeholder-val="{{ false }}">
                       <span style="font-size:{{ cell.shortSize }};font-weight:800;letter-spacing:{{ cell.shortSp }};color:rgba(255,255,255,.97);white-space:nowrap;text-shadow:0 1px 3px rgba(3,7,14,.9),0 0 2px rgba(3,7,14,.8)">{{ cell.short }}</span>
@@ -7733,7 +7733,7 @@ class Component extends DCLogic {
           if(cu){
             cell.embBg="url(\""+cu+"\")";
             /* 透明余白を除いた見かけの高さを22pxに揃える */
-            cell.embSize=self.crestSizeAt(m.opp, 22);
+            cell.embSize=self.crestSizeAt(m.opp, 31);
             cell.crestLabel=m.opp+"のエンブレム";
             /* 上段（日付・時刻）と下段（結果・スタンプ）の間に置く */
             cell.midTop="50%";
@@ -7750,7 +7750,7 @@ class Component extends DCLogic {
         if(pe){
           if(pe.day0){
             /* 試合当日の計画：試合の枠の左下に小さな丸印 */
-            cell.hasP0=true; cell.p0Mv=pe.day0.mv; cell.p0St=pe.day0.st; if(m) cell.midTop="55%";
+            cell.hasP0=true; cell.p0Mv=pe.day0.mv; cell.p0St=pe.day0.st; if(m) cell.midTop="53%";
             cell.p0Label="この日に"+((pe.day0.mv&&pe.day0.st)?"移動・宿泊":(pe.day0.mv?"移動":"宿泊"))+"の計画があります";
           }
           if(pe.other){
@@ -7761,7 +7761,7 @@ class Component extends DCLogic {
             cell.pRel=(self.CITY_SHORT[o.m.opp]||o.m.opp)+"戦"+rel;
             cell.pLabel=rel+"：移動・宿泊の計画（"+o.m.opp+"戦）";
             cell.pEmb=self.crestUrl(o.m.opp) ? ("url(\""+self.crestUrl(o.m.opp)+"\")") : "none";
-            cell.pEmbSize=self.crestSizeAt(o.m.opp, 14);
+            cell.pEmbSize=self.crestSizeAt(o.m.opp, 20);
             if(!m) cell.onTap=(function(id){ return function(){ self.haptic(8); self.setState({calId:id}); }; })(o.m.id);
           }
         }
