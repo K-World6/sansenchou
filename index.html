@@ -5901,8 +5901,8 @@ class Component extends DCLogic {
 
       /* うっすら地色＋枠線（HOME=金／AWAY=淡藍） */
       self.roundRect(ctx,x,y,ww,hh,R);
-      /* タイトル帯と同程度まで透かし、背景写真を見せる */
-      ctx.fillStyle = home ? "rgba(84,64,14,.16)" : "rgba(18,40,84,.16)";
+      /* 背景写真になじみすぎないよう、地色をしっかり濃くする */
+      ctx.fillStyle = home ? "rgba(84,60,10,.56)" : "rgba(14,34,78,.56)";
       ctx.fill();
       ctx.save();
       /* 箔押し風の枠：淡金→濃金→淡金 の斜めグラデーション（HOME=金／AWAY=藍） */
