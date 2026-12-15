@@ -5115,11 +5115,8 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
 
           <sc-if value="{{ gateIsPick }}" hint-placeholder-val="{{ true }}">
             <div style="display:flex;flex-direction:column;gap:9px;margin-bottom:12px">
-              <sc-if value="{{ gateLineOn }}" hint-placeholder-val="{{ false }}">
+              <sc-if value="{{ gateLineShow }}" hint-placeholder-val="{{ false }}">
                 <button sc-camel-on-click="{{ gateLine }}" style="width:100%;padding:14px 12px;border-radius:6px;border:0;font-weight:800;letter-spacing:.08em;font-size:14.5px;font-family:inherit;cursor:pointer;background:#06c755;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)">{{ gateLineLabel }}</button>
-                <sc-if value="{{ gateNotInLine }}" hint-placeholder-val="{{ false }}">
-                  <button sc-camel-on-click="{{ gateCopyLink }}" style="width:100%;padding:10px 12px;border-radius:6px;border:1px solid rgba(6,199,85,.55);background:rgba(6,199,85,.12);color:#d8ffe8;font-weight:700;letter-spacing:.06em;font-size:12.5px;font-family:inherit;cursor:pointer">リンクをコピー（LINEに送る）</button>
-                </sc-if>
               </sc-if>
             </div>
             <div style="min-height:17px;margin:-2px 0 8px;font-size:12px;font-weight:600;text-align:left;color:{{ gateMsgColor }}">{{ gateMsg }}</div>
@@ -5376,8 +5373,9 @@ class Component extends DCLogic {
       exp: {},
       sheet: null,
       gate: mode==="cloud" ? null : "pick",
+      gateBusy: mode!=="cloud" && !!(window.VGSync && window.VGSync.liffId),
       gateEmail: "", gatePass: "",
-      gateMsg: "", gateMsgOk: false,
+      gateMsg: (mode!=="cloud" && window.VGSync && window.VGSync.liffId) ? "LINEに接続中…" : "", gateMsgOk: true,
       toast: null,
       tab: "home",
       scope: "season",
@@ -5546,7 +5544,7 @@ class Component extends DCLogic {
     try{
       var lp=localStorage.getItem("vegalta-line-pending");
       var inLine=/Line\//i.test(navigator.userAgent||"");
-      if(window.VGSync && window.VGSync.liffId && (lp || inLine)){
+      if(window.VGSync && window.VGSync.liffId){
         var selfL=this;
         setTimeout(function(){ selfL.lineBoot(); }, 300);
       }
@@ -8891,7 +8889,7 @@ class Component extends DCLogic {
     /* ゲート */
     var g = this.state.gate;
     var inLineUA = /Line\//i.test(navigator.userAgent||"");
-    var gateLead = g==="pick" ? (inLineUA ? "LINEでログインすると、記録がクラウドに保存され、別の端末でも同じ記録を見られます。" : "このアプリは、LINEで開いて使います。LINEで開くと、ログインの手間なく記録がクラウドに保存されます。")
+    var gateLead = g==="pick" ? "LINEでログインして使います。記録はクラウドに保存され、別の端末でも同じ記録を見られます。"
       : g==="reg" ? "新しくアカウントを作ります。メールアドレスとパスワードを決めてください。"
       : g==="login" ? "登録済みのアカウントでログインします。"
       : g==="forgot" ? "パスワードの再設定。登録したメールアドレスに、再設定用のリンクを送ります。"
@@ -9141,14 +9139,10 @@ class Component extends DCLogic {
       jumpTop: function(){ self.haptic(6); if(self.scrollRef.current) self.scrollRef.current.scrollTo({top:0, behavior:"smooth"}); },
       jumpBottom: function(){ self.haptic(6); var el=self.scrollRef.current; if(el) el.scrollTo({top:el.scrollHeight, behavior:"smooth"}); },
       gateLineOn: !!(window.VGSync && window.VGSync.liffId),
-      gateLineLabel: /Line\//i.test(navigator.userAgent||"") ? "LINEでログイン" : "LINEで開く",
+      gateLineShow: !!(window.VGSync && window.VGSync.liffId) && !this.state.gateBusy,
+      gateLineLabel: "LINEでログインする",
       gateNotInLine: !/Line\//i.test(navigator.userAgent||""),
-      gateLine: function(){
-        self.haptic(12);
-        if(/Line\//i.test(navigator.userAgent||"")){ self.lineAuth(false); return; }
-        var id=(window.VGSync && window.VGSync.liffId) || "";
-        if(id) location.href = "https://liff.line.me/" + id;
-      },
+      gateLine: function(){ self.haptic(12); self.lineAuth(false); },
       gateCopyLink: function(){
         self.haptic(8);
         var url="https://liff.line.me/" + ((window.VGSync && window.VGSync.liffId) || "");
