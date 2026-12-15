@@ -5804,21 +5804,9 @@ class Component extends DCLogic {
       var sd=Math.min(STUBW-14,hh*0.50,60), scx=x+STUBW-sd*0.52, scy=y+hh*0.72;
       var oc=self.outcome(m);
       if(wallResult && oc){
-        var rcol={win:"#d8a838",draw:"#5f7f88",lose:"#9c4a4a"}[oc]||"#8a8a8f";
-        var rmk={win:"勝",draw:"分",lose:"敗"}[oc]||"";
-        var rr2=sd/2;
-        ctx.save(); ctx.translate(scx,scy); ctx.rotate(-6*Math.PI/180);
-        ctx.globalAlpha=0.94; ctx.fillStyle=rcol;
-        ctx.beginPath(); ctx.arc(0,0,rr2*0.78,0,Math.PI*2); ctx.fill();
-        ctx.globalAlpha=1; ctx.strokeStyle=rcol; ctx.lineWidth=rr2*0.15;
-        ctx.beginPath(); ctx.arc(0,0,rr2*0.92,0,Math.PI*2); ctx.stroke();
-        ctx.font="bold "+(rr2*1.2)+"px "+GK;
-        ctx.textAlign="center"; ctx.textBaseline="middle";
-        ctx.lineJoin="round"; ctx.strokeStyle="rgba(0,0,0,0.5)"; ctx.lineWidth=rr2*0.2;
-        ctx.strokeText(rmk,0,-rr2*0.02);
-        ctx.fillStyle="#fff"; ctx.fillText(rmk,0,-rr2*0.02);
-        ctx.restore();
-        ctx.textAlign="left"; ctx.textBaseline="alphabetic";
+        var bw0=Math.min(STUBW-8,hh*1.05), bh0=Math.min(bw0*0.5,hh*0.34);
+        var bx0=Math.max(x+4+bw0/2,Math.min(scx+sd*0.02,x+STUBW-4-bw0/2));
+        self.drawScoreBadge(ctx, bx0, scy, bw0, bh0, m, oc, GK);
       } else if(s){
         var stampRot={"◎":-7,"○":5,"△":-4,"×":8}[s]||0;
         var stampCol=self.STATUS_COLOR[s], rr3=sd/2;
@@ -6060,9 +6048,14 @@ class Component extends DCLogic {
       var sd=Math.min(hh*0.66, 40), rr=sd/2;
       var scx=x+ww-rr+8, sy2=y+rr-13;
       if(wallResult && oc){
-        var rcol={win:"#d8a838",draw:"#5f7f88",lose:"#9c4a4a"}[oc];
-        var rgl={win:"勝",draw:"分",lose:"敗"}[oc];
-        self.drawBallSeal(ctx, scx, sy2, rr, rcol, rgl, self.sealTilt(m.id, "r"));
+        var bwC=sd*1.7, bhC=bwC*0.43;
+        var bcx=x+ww-bwC/2+4, bcy=y+bhC/2-8;
+        self.drawScoreBadge(ctx, bcx, bcy, bwC, bhC, m, oc, GK);
+        if(wallStamp && s){
+          /* 参戦帳と同じく、結果札の右下に参戦スタンプを小さく添える */
+          var rrS=rr*0.5;
+          self.drawBallSeal(ctx, x+ww-rrS+3, bcy+bhC/2+rrS*0.62, rrS, self.STATUS_COLOR[s], self.STATUS_GLYPH[s], self.sealTilt(m.id, s));
+        }
         ctx.textAlign="center"; ctx.textBaseline="middle";
       } else if(wallStamp && s){
         self.drawBallSeal(ctx, scx, sy2, rr, self.STATUS_COLOR[s], self.STATUS_GLYPH[s], self.sealTilt(m.id, s));
@@ -6111,6 +6104,34 @@ class Component extends DCLogic {
       ctx.moveTo(c[0],c[1]+L*c[3]); ctx.lineTo(c[0],c[1]); ctx.lineTo(c[0]+L*c[2],c[1]);
       ctx.stroke();
     });
+  }
+  /* 壁紙用：参戦帳と同じ「2〇0」札（勝ち＝金、負け＝黒、分け＝グレー） */
+  drawScoreBadge(ctx, cx, cy, bw, bh, m, oc, font){
+    var cols={win:["#fff1b8","#f2c94c","#c9961c"],lose:["#3a3f47","#15181d","#050608"],draw:["#eef1f5","#b9c1cb","#949eaa"]}[oc];
+    var mk={win:"#3a2a00",lose:"#ffffff",draw:"#1f252d"}[oc];
+    var bx=cx-bw/2, by=cy-bh/2;
+    ctx.save();
+    ctx.shadowColor="rgba(0,0,0,0.45)"; ctx.shadowBlur=bh*0.25; ctx.shadowOffsetY=bh*0.08;
+    var gr=ctx.createLinearGradient(bx,by,bx+bw*0.4,by+bh);
+    gr.addColorStop(0,cols[0]); gr.addColorStop(0.45,cols[1]); gr.addColorStop(1,cols[2]);
+    ctx.fillStyle=gr; ctx.beginPath();
+    if(ctx.roundRect){ ctx.roundRect(bx,by,bw,bh,bh*0.28); } else { ctx.rect(bx,by,bw,bh); }
+    ctx.fill(); ctx.shadowColor="transparent";
+    ctx.lineWidth=Math.max(1,bh*0.05);
+    ctx.strokeStyle=oc==="win"?"rgba(255,244,200,.9)":(oc==="lose"?"rgba(255,255,255,.3)":"rgba(255,255,255,.75)");
+    ctx.stroke();
+    var fs=bh*0.68, ty=cy+bh*0.04, sr=bh*0.17, gap=bh*0.16;
+    ctx.font="bold "+fs+"px "+font; ctx.textBaseline="middle"; ctx.textAlign="left"; ctx.fillStyle=mk;
+    var t1=String(m.result.gf), t2=String(m.result.ga);
+    var w1=ctx.measureText(t1).width, w2=ctx.measureText(t2).width;
+    var tx=cx-(w1+gap+sr*2+gap+w2)/2;
+    ctx.fillText(t1,tx,ty);
+    var mx=tx+w1+gap+sr;
+    ctx.lineWidth=sr*0.4; ctx.strokeStyle=mk; ctx.lineJoin="round"; ctx.beginPath();
+    if(oc==="draw"){ ctx.moveTo(mx,cy-sr*1.05); ctx.lineTo(mx+sr*1.05,cy+sr*0.85); ctx.lineTo(mx-sr*1.05,cy+sr*0.85); ctx.closePath(); ctx.stroke(); }
+    else { ctx.arc(mx,cy,sr,0,Math.PI*2); if(oc==="lose"){ ctx.fillStyle="#fff"; ctx.fill(); } else { ctx.stroke(); } }
+    ctx.fillStyle=mk; ctx.fillText(t2,mx+sr+gap,ty);
+    ctx.restore();
   }
   filterLabelText(){
     var self=this, out="全日程";
