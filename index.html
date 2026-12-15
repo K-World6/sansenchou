@@ -6048,14 +6048,9 @@ class Component extends DCLogic {
       var sd=Math.min(hh*0.66, 40), rr=sd/2;
       var scx=x+ww-rr+8, sy2=y+rr-13;
       if(wallResult && oc){
-        var bwC=sd*1.7, bhC=bwC*0.43;
-        var bcx=x+ww-bwC/2+4, bcy=y+bhC/2-8;
+        var bwC=sd*1.2, bhC=bwC*0.43;
+        var bcx=x+ww-bwC/2-3, bcy=y+bhC/2+3;
         self.drawScoreBadge(ctx, bcx, bcy, bwC, bhC, m, oc, GK);
-        if(wallStamp && s){
-          /* 参戦帳と同じく、結果札の右下に参戦スタンプを小さく添える */
-          var rrS=rr*0.5;
-          self.drawBallSeal(ctx, x+ww-rrS+3, bcy+bhC/2+rrS*0.62, rrS, self.STATUS_COLOR[s], self.STATUS_GLYPH[s], self.sealTilt(m.id, s));
-        }
         ctx.textAlign="center"; ctx.textBaseline="middle";
       } else if(wallStamp && s){
         self.drawBallSeal(ctx, scx, sy2, rr, self.STATUS_COLOR[s], self.STATUS_GLYPH[s], self.sealTilt(m.id, s));
