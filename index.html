@@ -3629,11 +3629,11 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
 </style>
 <style>
 *{-webkit-tap-highlight-color:transparent;box-sizing:border-box}
-/* 文字入力中（キーボード表示中）は上のヘッダー・下のメニュー・浮きボタンを隠し、入力欄を広く見せる */
-.vg-shell > header, .vg-shell > nav, .vg-home-actions{transition:opacity .22s cubic-bezier(.32,.72,0,1),transform .28s cubic-bezier(.32,.72,0,1),visibility 0s linear 0s}
-/* ヘッダーを隠している間は本文の上端の切り抜きを外し、参戦カードを画面の上まで見せる */
-html.vg-typing .vg-shell > main{clip-path:none !important;-webkit-mask-image:none !important;mask-image:none !important}
-html.vg-typing .vg-shell > header{opacity:0;transform:translateY(-14px);pointer-events:none;visibility:hidden;transition:opacity .18s cubic-bezier(.32,.72,0,1),transform .24s cubic-bezier(.32,.72,0,1),visibility 0s linear .24s}
+/* 文字入力中（キーボード表示中）は下のメニューと浮きボタンだけを隠す。
+   タイトル（ヘッダー）は残す：隠すと本文の上に空白ができて不自然なため。
+   メニューぶん空けていた本文末尾の余白も詰め、下にも空白を残さない */
+.vg-shell > nav, .vg-home-actions{transition:opacity .22s cubic-bezier(.32,.72,0,1),transform .28s cubic-bezier(.32,.72,0,1),visibility 0s linear 0s}
+html.vg-typing main::after{height:20px !important}
 html.vg-typing .vg-shell > nav, html.vg-typing .vg-home-actions{opacity:0;transform:translateY(18px);pointer-events:none;visibility:hidden;transition:opacity .18s cubic-bezier(.32,.72,0,1),transform .24s cubic-bezier(.32,.72,0,1),visibility 0s linear .24s}
 :root{--pop:cubic-bezier(.32,.72,0,1);
   /* ドックの下端。standaloneでは safe-area に --dock-sink ぶん沈み込み、
