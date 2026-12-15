@@ -4441,13 +4441,13 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
         </sc-if>
         <sc-for list="{{ commMatches }}" as="c" hint-placeholder-count="2">
           <section style="flex:none;border-radius:9px;overflow:hidden;-webkit-user-select:text;user-select:text;background:linear-gradient(180deg,rgba(9,14,26,.82),rgba(5,8,15,.9));border:1px solid {{ c.rowBd }}">
-            <div style="position:relative;overflow:hidden;padding:10px 12px;display:flex;align-items:center;gap:10px;background:{{ c.rowBg }}">
+            <div style="position:relative;overflow:hidden;padding:7px 12px;display:flex;align-items:center;gap:10px;background:{{ c.rowBg }}">
               <div style="flex:none;text-align:center;min-width:44px">
                 <div style="font-size:15px;font-weight:800;color:{{ c.dcol }};line-height:1.1">{{ c.md }}</div>
                 <div style="margin-top:2px;font-size:9px;color:rgba(255,255,255,.7)">{{ c.dowko }}</div>
               </div>
               <sc-if value="{{ c.hasEmb }}" hint-placeholder-val="{{ true }}">
-                <span role="img" aria-label="{{ c.embLabel }}" style="flex:none;display:block;width:46px;height:38px;background-image:{{ c.embBg }};background-size:{{ c.embSize }};background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))"></span>
+                <span role="img" aria-label="{{ c.embLabel }}" style="flex:none;display:block;width:40px;height:32px;background-image:{{ c.embBg }};background-size:{{ c.embSize }};background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))"></span>
               </sc-if>
               <div style="flex:1;min-width:0">
                 <div style="font-size:13.5px;font-weight:800;color:#fff;letter-spacing:.02em">{{ c.opp }}<span style="margin-left:7px;font-size:9px;font-weight:800;color:{{ c.haC }}">{{ c.ha }}</span></div>
@@ -4455,16 +4455,16 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
               </div>
               <div style="flex:none;text-align:right;font-size:10px;color:#ffe9ac;font-weight:800">{{ c.count }}</div>
             </div>
-            <div style="padding:4px 12px 11px">
+            <div style="padding:2px 10px 9px">
               <sc-for list="{{ c.days }}" as="d" hint-placeholder-count="2">
-                <div style="margin-top:9px;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-left:3px solid {{ d.bar }}">
-                  <div style="display:flex;align-items:center;gap:7px;padding:7px 11px;background:rgba(255,255,255,.04)">
+                <div style="margin-top:6px;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-left:3px solid {{ d.bar }}">
+                  <div style="display:flex;align-items:center;gap:7px;padding:4px 11px;background:rgba(255,255,255,.04)">
                     <span style="font-size:11.5px;font-weight:800;color:#ffe9ac">{{ d.date }}</span>
                     <span style="padding:1px 7px;border-radius:999px;font-size:9px;font-weight:800;background:{{ d.relBg }};color:{{ d.relFg }}">{{ d.rel }}</span>
                   </div>
-                  <div style="padding:2px 11px 4px">
+                  <div style="padding:5px 11px 6px">
                     <sc-for list="{{ d.lines }}" as="l" hint-placeholder-count="2">
-                      <div style="padding:7px 0;border-top:1px dotted {{ l.sep }};font-size:11px;line-height:1.6;color:rgba(255,255,255,.9)">
+                      <div style="padding:2px 0;font-size:11px;line-height:1.5;color:rgba(255,255,255,.9)">
                         <span style="font-weight:800;color:#ffe9ac">{{ l.names }}</span><span style="color:rgba(255,255,255,.5)">：</span><span style="color:{{ l.fg }}">{{ l.text }}</span>
                       </div>
                     </sc-for>
@@ -4472,10 +4472,10 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
                 </div>
               </sc-for>
               <sc-if value="{{ c.hasMaybe }}" hint-placeholder-val="{{ false }}">
-                <div style="margin-top:9px;font-size:10px;color:rgba(255,255,255,.5)">検討中：{{ c.maybe }}</div>
+                <div style="margin-top:6px;font-size:10px;color:rgba(255,255,255,.5)">検討中：{{ c.maybe }}</div>
               </sc-if>
-              <div style="display:flex;justify-content:flex-end;margin-top:10px">
-                <button sc-camel-on-click="{{ c.onCopy }}" style="height:30px;padding:0 14px;border-radius:7px;border:1px solid rgba(176,186,202,.4);background:linear-gradient(180deg,rgba(128,138,154,.34),rgba(96,106,122,.3));color:#dfe4ec;font-size:11px;font-weight:700;letter-spacing:.06em">テキストでコピー</button>
+              <div style="display:flex;justify-content:flex-end;margin-top:7px">
+                <button sc-camel-on-click="{{ c.onCopy }}" style="height:26px;padding:0 14px;border-radius:7px;border:1px solid rgba(176,186,202,.4);background:linear-gradient(180deg,rgba(128,138,154,.34),rgba(96,106,122,.3));color:#dfe4ec;font-size:11px;font-weight:700;letter-spacing:.06em">テキストでコピー</button>
               </div>
             </div>
           </section>
@@ -7521,7 +7521,7 @@ class Component extends DCLogic {
       list.push({k:m._k, txt:copyText, c:{id:mid, onCopy:function(){ self.haptic(8); self.copyText(copyText); }, md:m.date, dowko:dow0+" "+(m.ko||""), dcol:dcol,
         opp:m.opp, ha:m.home?"HOME":"AWAY", haC:m.home?"#f0c64a":"#a8c8f0",
         hasEmb:!!self.crestUrl(m.opp), embBg:self.crestUrl(m.opp)?("url(\""+self.crestUrl(m.opp)+"\")"):"none",
-        embSize:self.crestUrl(m.opp)?self.crestSizeAt(m.opp,34):"contain", embLabel:m.opp+"のエンブレム",
+        embSize:self.crestUrl(m.opp)?self.crestSizeAt(m.opp,29):"contain", embLabel:m.opp+"のエンブレム",
         venue:m.venue||"",
         rowBg: m.home?"linear-gradient(180deg,rgba(240,198,74,.28),rgba(240,198,74,.12))":"linear-gradient(180deg,rgba(138,182,246,.28),rgba(138,182,246,.12))",
         rowBd: m.home?"rgba(240,198,74,.42)":"rgba(138,182,246,.42)",
