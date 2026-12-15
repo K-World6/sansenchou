@@ -3689,6 +3689,31 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
 @keyframes linkFlow{from{stroke-dashoffset:0}to{stroke-dashoffset:var(--flow,-40px)}}
 @keyframes numPop{from{opacity:0;transform:scale(.86) translateY(6px)}to{opacity:1;transform:none}}
 @keyframes numRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* ── 常時アニメーション（控えめ。reduce-motion・文字入力中は止める） ── */
+@keyframes vgShine{0%,55%{background-position:140% 0,0 0}100%{background-position:-40% 0,0 0}}
+@keyframes vgShineV{0%,50%{background-position:0 150%,0 0}100%{background-position:0 -50%,0 0}}
+@keyframes vgBreathe{0%,100%{opacity:.62}50%{opacity:1}}
+@keyframes vgNext{0%,100%{opacity:.18}50%{opacity:.85}}
+@keyframes vgLights{0%{transform:translateX(-2.5%) rotate(-1.6deg);opacity:.55}50%{opacity:1}100%{transform:translateX(2.5%) rotate(1.6deg);opacity:.62}}
+/* スタジアムの照明：左右の上端から淡い光の筋がゆっくり揺れる（本文の背面） */
+.vg-shell::before{content:"";position:absolute;left:-12%;right:-12%;top:-6%;height:78%;pointer-events:none;z-index:0;will-change:transform,opacity;transform-origin:50% 0;
+  background:
+    conic-gradient(from 148deg at 14% 0%,transparent 0deg,rgba(255,238,178,.24) 9deg,transparent 21deg),
+    conic-gradient(from 166deg at 30% 0%,transparent 0deg,rgba(255,238,178,.13) 7deg,transparent 15deg),
+    conic-gradient(from 192deg at 86% 0%,transparent 0deg,rgba(188,214,255,.22) 9deg,transparent 21deg),
+    conic-gradient(from 178deg at 70% 0%,transparent 0deg,rgba(188,214,255,.12) 7deg,transparent 15deg);
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.5) 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.5) 55%,transparent 100%);
+  animation:vgLights 19s ease-in-out infinite alternate}
+.vg-breathe{animation:vgBreathe 9s ease-in-out infinite}
+.vg-next{position:absolute;inset:0;border-radius:13px;pointer-events:none;z-index:2;box-shadow:inset 0 0 0 1.4px rgba(246,208,102,.95),inset 0 0 16px rgba(246,208,102,.38);animation:vgNext 3.6s ease-in-out infinite;will-change:opacity}
+.vg-gtitle{background-image:linear-gradient(172deg,transparent 40%,rgba(255,252,235,.9) 50%,transparent 60%),linear-gradient(155deg,#f6e3a6 0%,#e1bf70 30%,#cb9c42 60%,#8a6b2a 100%) !important;background-size:100% 260%,100% 100% !important;background-repeat:no-repeat !important;animation:gtIn .9s cubic-bezier(.22,.9,.3,1) both .1s,vgShineV 7s ease-in-out 1.8s infinite !important}
+.vg-ttl{display:inline-block;text-shadow:none;color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(105deg,transparent 40%,rgba(255,252,235,.95) 50%,transparent 60%),linear-gradient(#f6d066,#f6d066);background-size:260% 100%,100% 100%;background-repeat:no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.95));animation:vgShine 6.5s ease-in-out 1s infinite}
+html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-next,html.vg-typing .vg-ttl,html.vg-typing .vg-shineHost,html.vg-typing .vg-gtitle{animation-play-state:paused !important}
+@media (prefers-reduced-motion:reduce){
+  .vg-shell::before,.vg-breathe,.vg-next,.vg-ttl,.vg-shineHost{animation:none !important}
+  .vg-gtitle{animation:gtIn .01ms both !important}
+  .vg-next{opacity:.7}
+}
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
   /* シートはスライドの代わりに短いクロスフェード（前庭系に負担をかけない等価物） */
@@ -3815,7 +3840,7 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
 
 <div class="vg-root" ref="{{ rootRef }}" style="position:fixed;top:0;left:0;right:0;bottom:auto;height:100vh;height:100svh;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 80% at 50% -10%,#12203c 0%,#0a1527 42%,#05080f 100%);overflow:hidden">
 
-<div style="position:absolute;top:-18%;left:50%;width:min(760px,150vw);height:60vh;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(240,198,74,.16),transparent 72%);filter:blur(12px);pointer-events:none"></div>
+<div class="vg-breathe" style="position:absolute;top:-18%;left:50%;width:min(760px,150vw);height:60vh;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(240,198,74,.16),transparent 72%);filter:blur(12px);pointer-events:none"></div>
 
 <div class="vg-shell" style="position:relative;width:100%;max-width:430px;height:100%;max-height:min(100%,932px);display:flex;flex-direction:column;overflow:hidden;background-image:linear-gradient(180deg,rgba(8,15,28,.78),rgba(4,7,14,.9)),url(&quot;img/IMG_7156.jpeg&quot;);background-size:cover,cover;background-position:center,center 30%">
 
@@ -3859,7 +3884,7 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
       <span style="position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(224,185,74,.55),transparent)"></span>
     </div>
     <div style="position:relative;display:flex;align-items:center;gap:6px;max-height:var(--h1,34px);opacity:var(--o1,1);overflow:hidden;pointer-events:var(--p1,auto);transition:max-height .34s cubic-bezier(.32,.72,0,1),opacity .24s cubic-bezier(.32,.72,0,1)">
-      <h1 style="flex:1;min-width:0;margin:1px 6px 0 0;font-family:'Yuji Syuku','Hiragino Kaku Gothic ProN','Hiragino Sans',serif;font-size:19px;font-weight:700;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:clip;color:#e9e4d6;text-shadow:0 1px 3px rgba(0,0,0,.9)"><span class="mobile-app-title">ベガルタ仙台 <span style="color:#f6d066;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.6)">参戦帳</span></span><span class="desktop-screen-title" style="display:none;color:#f4eee0;text-shadow:0 2px 4px rgba(0,0,0,.75)">{{ screenTitle }}</span></h1>
+      <h1 style="flex:1;min-width:0;margin:1px 6px 0 0;font-family:'Yuji Syuku','Hiragino Kaku Gothic ProN','Hiragino Sans',serif;font-size:19px;font-weight:700;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:clip;color:#e9e4d6;text-shadow:0 1px 3px rgba(0,0,0,.9)"><span class="mobile-app-title">ベガルタ仙台 <span class="vg-ttl">参戦帳</span></span><span class="desktop-screen-title" style="display:none;color:#f4eee0;text-shadow:0 2px 4px rgba(0,0,0,.75)">{{ screenTitle }}</span></h1>
       <a href="https://www.jleague-ticket.jp" target="_blank" rel="noopener noreferrer" style="flex:none;height:29px;padding:0 6px;display:flex;align-items:center;gap:3px;border-radius:10px;border:1px solid rgba(240,198,74,.45);background:linear-gradient(180deg,rgba(240,198,74,.26),rgba(240,198,74,.10));box-shadow:inset 0 .8px 0 rgba(255,255,255,.45);color:#f6d066;font-size:9.5px;font-weight:800;letter-spacing:-.05em;white-space:nowrap;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.94);transition:transform .09s cubic-bezier(.32,.72,0,1)">
         <svg sc-camel-view-box="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><path d="M3.6 8.2A1.6 1.6 0 0 1 5.2 6.6h13.6a1.6 1.6 0 0 1 1.6 1.6v1.9a2.1 2.1 0 0 0 0 4.2v1.5a1.6 1.6 0 0 1-1.6 1.6H5.2a1.6 1.6 0 0 1-1.6-1.6v-1.5a2.1 2.1 0 0 0 0-4.2V8.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M13.2 9.1v5.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="1.6 2.2"></path></svg>
         Jチケット
@@ -3907,6 +3932,9 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
       <article style="flex:none;position:relative;display:flex;flex-direction:column;background:transparent">
         <div style="position:relative;flex:none;width:100%;display:flex;flex-direction:column;justify-content:center;padding:8px 12px;border-radius:13px;text-shadow:0 1px 2px rgba(0,0,0,.42);background-image:{{ row.tkSurf }};box-shadow:{{ row.liftSh }};transform:{{ row.lift }};transform-origin:center top;-webkit-mask-image:{{ row.tkMask }};-webkit-mask-size:{{ row.tkMaskSize }};-webkit-mask-repeat:{{ row.tkMaskRepeat }};-webkit-mask-composite:source-in;mask-image:{{ row.tkMask }};mask-size:{{ row.tkMaskSize }};mask-repeat:{{ row.tkMaskRepeat }};mask-composite:intersect;transition:transform .46s var(--pop),box-shadow .4s cubic-bezier(.32,.72,0,1),background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1)">
 
+        <sc-if value="{{ row.isNext }}" hint-placeholder-val="{{ false }}">
+          <span class="vg-next" aria-hidden="true"></span>
+        </sc-if>
         <sc-if value="{{ row.hasCrest }}" hint-placeholder-val="{{ false }}">
           <span role="img" aria-label="{{ row.crestLabel }}" style="position:absolute;top:50%;margin-top:-31px;height:62px;right:73px;width:120px;background-image:{{ row.crestBg }};background-size:{{ row.crestSize }};background-position:center;background-repeat:no-repeat;pointer-events:none;filter:grayscale(1) contrast(.92) brightness(1.06);opacity:.4;mix-blend-mode:luminosity"></span>
         </sc-if>
@@ -3949,7 +3977,7 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
             <span style="flex:none;max-width:100%;text-align:center;font-size:9.5px;line-height:1.3;font-weight:800;letter-spacing:.01em;color:{{ row.inkSub }};transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">{{ row.comp }}</span>
             <sc-if value="{{ row.isResult }}" hint-placeholder-val="{{ false }}">
               <span aria-label="{{ row.outcome }} {{ row.score }}" style="position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1">
-                <span style="position:relative;display:flex;align-items:center;gap:2px;padding:4px 8px;border-radius:9px;text-shadow:none;background:{{ row.ocBadge }};box-shadow:inset 0 0 0 1px {{ row.ocBadgeBd }},0 2px 6px rgba(0,0,0,.45);font-size:19px;font-weight:800;letter-spacing:-.02em;color:{{ row.ocMark }};font-variant-numeric:tabular-nums">
+                <span class="vg-shineHost" style="position:relative;display:flex;align-items:center;gap:2px;padding:4px 8px;border-radius:9px;text-shadow:none;background:{{ row.ocBadge }};animation:{{ row.shineAnim }};box-shadow:inset 0 0 0 1px {{ row.ocBadgeBd }},0 2px 6px rgba(0,0,0,.45);font-size:19px;font-weight:800;letter-spacing:-.02em;color:{{ row.ocMark }};font-variant-numeric:tabular-nums">
                   <span>{{ row.gf }}</span>
                   <svg sc-camel-view-box="0 0 16 16" width="13" height="13" aria-hidden="true" style="flex:none;overflow:visible"><path d="{{ row.ocPath }}" fill="{{ row.ocFill }}" stroke="{{ row.ocMark }}" stroke-width="2" stroke-linejoin="round"></path></svg>
                   <span>{{ row.ga }}</span>
@@ -4226,7 +4254,7 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
                 <sc-if value="{{ cell.hasM }}" hint-placeholder-val="{{ false }}">
                   <span style="position:absolute;left:0;right:0;bottom:3px;display:flex;align-items:center;justify-content:center;gap:2px;pointer-events:none">
                     <sc-if value="{{ cell.hasRes }}" hint-placeholder-val="{{ false }}">
-                      <span aria-label="{{ cell.resLabel }}" style="display:flex;align-items:center;gap:1px;padding:1.5px 3px;border-radius:4px;background:{{ cell.ocBadge }};box-shadow:inset 0 0 0 .6px {{ cell.ocBadgeBd }},0 1px 3px rgba(0,0,0,.5);font-size:9.5px;font-weight:800;line-height:1;letter-spacing:-.02em;color:{{ cell.ocMark }};font-variant-numeric:tabular-nums">
+                      <span class="vg-shineHost" aria-label="{{ cell.resLabel }}" style="display:flex;align-items:center;gap:1px;padding:1.5px 3px;border-radius:4px;background:{{ cell.ocBadge }};animation:{{ cell.shineAnim }};box-shadow:inset 0 0 0 .6px {{ cell.ocBadgeBd }},0 1px 3px rgba(0,0,0,.5);font-size:9.5px;font-weight:800;line-height:1;letter-spacing:-.02em;color:{{ cell.ocMark }};font-variant-numeric:tabular-nums">
                         <span>{{ cell.gf }}</span><svg sc-camel-view-box="0 0 16 16" width="7" height="7" aria-hidden="true" style="flex:none;overflow:visible"><path d="{{ cell.ocPath }}" fill="{{ cell.ocFill }}" stroke="{{ cell.ocMark }}" stroke-width="2.4" stroke-linejoin="round"></path></svg><span>{{ cell.ga }}</span>
                       </span>
                     </sc-if>
@@ -5004,7 +5032,7 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
 
         <div style="position:relative;display:flex;justify-content:center;padding:4px 0 2px;margin-bottom:8px">
           <div style="position:absolute;left:50%;top:50%;width:min(520px,150vw);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;max-width:none;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(225,191,112,.16) 0deg 2.2deg,transparent 2.2deg 11deg);-webkit-mask-image:radial-gradient(closest-side,#000 0%,rgba(0,0,0,.45) 44%,transparent 74%);mask-image:radial-gradient(closest-side,#000 0%,rgba(0,0,0,.45) 44%,transparent 74%)"></div>
-          <h1 style="position:relative;writing-mode:vertical-rl;text-orientation:upright;font-family:'Yuji Syuku',serif;font-weight:700;font-size:clamp(40px,13vw,56px);letter-spacing:.1em;line-height:1.14;margin:0;padding:0;background:linear-gradient(155deg,#f6e3a6 0%,#e1bf70 30%,#cb9c42 60%,#8a6b2a 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:drop-shadow(0 2px 6px rgba(0,0,0,.75));animation:gtIn .9s cubic-bezier(.22,.9,.3,1) both .1s">参戦帳</h1>
+          <h1 style="position:relative;writing-mode:vertical-rl;text-orientation:upright;font-family:'Yuji Syuku',serif;font-weight:700;font-size:clamp(40px,13vw,56px);letter-spacing:.1em;line-height:1.14;margin:0;padding:0;background:linear-gradient(155deg,#f6e3a6 0%,#e1bf70 30%,#cb9c42 60%,#8a6b2a 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:drop-shadow(0 2px 6px rgba(0,0,0,.75));animation:gtIn .9s cubic-bezier(.22,.9,.3,1) both .1s" class="vg-gtitle">参戦帳</h1>
         </div>
 
         <div style="display:inline-block;font-size:10px;font-weight:700;letter-spacing:.16em;color:#d3c7a4;border:1px solid rgba(203,156,66,.55);border-radius:999px;padding:3px 11px;margin-bottom:12px;background:rgba(5,10,20,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)">非公式ファンアプリ</div>
@@ -6717,6 +6745,19 @@ class Component extends DCLogic {
   }
   hexA(h,a){ var s=String(h).replace("#",""); var n=parseInt(s,16); return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")"; }
   tList(r){ return Array.isArray(r.t) ? r.t : (r.t ? [r.t] : []); }
+  /* 文字列から 0〜1 の決まった値を作る（札ごとの光る周期をばらけさせる用） */
+  hash01(str){ var h=2166136261; str=String(str); for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } return ((h>>>0)%1000)/1000; }
+  /* 次に参戦を迎える試合（結果が未入力で、日付が今日以降の最初の1試合） */
+  nextMatchId(){
+    var all=this.matches(), now=new Date(), t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+    for(var i=0;i<all.length;i++){
+      var m=all[i]; if(this.outcome(m)) continue;
+      var d=String(m.date).split("/");
+      var tm=new Date(m.year, parseInt(d[0],10)-1, parseInt(d[1],10)).getTime();
+      if(tm>=t0) return m.id;
+    }
+    return null;
+  }
   /* 移動・宿泊の計画。r.plan = [{id, o:試合日からの日数, mv:移動する, st:宿泊する, t:[移動手段], n:移動メモ, h:宿泊メモ}]
      同じ日に「移動して泊まる」も1件で書ける。旧形式（r.t/r.tn/r.h/r.hn）しか無い記録は、表示時に試合当日の計画として読み替える */
   planNorm(p){
@@ -7585,8 +7626,9 @@ class Component extends DCLogic {
             cell.ocPath=(oc==="draw") ? "M8 1.6L14.6 13.6H1.4Z" : "M1.8 8a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z";
             cell.ocMark={win:"#3a2a00",lose:"#ffffff",draw:"#1f252d"}[oc];
             cell.ocFill=(oc==="lose") ? "#ffffff" : "none";
-            cell.ocBadge={win:"linear-gradient(160deg,#fff1b8,#f2c94c 45%,#c9961c)",lose:"linear-gradient(160deg,#3a3f47,#15181d 60%,#050608)",draw:"linear-gradient(160deg,#eef1f5,#b9c1cb 60%,#949eaa)"}[oc];
+            cell.ocBadge={win:"linear-gradient(105deg,transparent 38%,rgba(255,255,255,.75) 50%,transparent 62%) 0 0/260% 100% no-repeat,linear-gradient(160deg,#fff1b8,#f2c94c 45%,#c9961c)",lose:"linear-gradient(160deg,#3a3f47,#15181d 60%,#050608)",draw:"linear-gradient(160deg,#eef1f5,#b9c1cb 60%,#949eaa)"}[oc];
             cell.ocBadgeBd={win:"rgba(255,244,200,.9)",lose:"rgba(255,255,255,.28)",draw:"rgba(255,255,255,.75)"}[oc];
+            cell.shineAnim = (oc==="win") ? ("vgShine "+(6.5+(self.hash01(m.id+"a")*3)).toFixed(1)+"s ease-in-out "+(-self.hash01(m.id)*9).toFixed(1)+"s infinite") : "none";
           }
           /* 相手はエンブレムで示す。画像が無いクラブだけ通称の文字にする */
           var cu=self.crestUrl(m.opp);
@@ -8433,10 +8475,13 @@ class Component extends DCLogic {
         ocMark: ({win:"#3a2a00",lose:"#ffffff",draw:"#1f252d"})[oc] || T.ink,
         ocFill: (oc==="lose") ? "#ffffff" : "none",
         /* 札の地色：勝ち＝金箔、負け＝黒、分け＝グレー。不透明な札にして券の色（HOME金）と区別する */
-        ocBadge: ({win:"linear-gradient(160deg,#fff1b8,#f2c94c 45%,#c9961c)",
+        ocBadge: ({win:"linear-gradient(105deg,transparent 38%,rgba(255,255,255,.75) 50%,transparent 62%) 0 0/260% 100% no-repeat,linear-gradient(160deg,#fff1b8,#f2c94c 45%,#c9961c)",
                    lose:"linear-gradient(160deg,#3a3f47,#15181d 60%,#050608)",
                    draw:"linear-gradient(160deg,#eef1f5,#b9c1cb 60%,#949eaa)"})[oc] || "none",
         ocBadgeBd: ({win:"rgba(255,244,200,.9)",lose:"rgba(255,255,255,.28)",draw:"rgba(255,255,255,.75)"})[oc] || "transparent",
+        /* 勝ちの金バッジにだけ、ときどき光が走る。札ごとに周期をずらして一斉に光らないようにする */
+        shineAnim: (oc==="win") ? ("vgShine "+(6.5+(self.hash01(m.id+"a")*3)).toFixed(1)+"s ease-in-out "+(-self.hash01(m.id)*9).toFixed(1)+"s infinite") : "none",
+        isNext: (self.nextMatchId()===m.id),
         gf: oc ? m.result.gf : "",
         ga: oc ? m.result.ga : "",
         score: oc ? (m.result.gf+"-"+m.result.ga) : "",
