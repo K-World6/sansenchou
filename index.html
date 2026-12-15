@@ -2308,9 +2308,9 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
       });
     }
     var task = pickCdn(0).then(function(mod){
-      var pkce = /[?&]code=/.test(String(location.search||""));
+      /* URLの ?code= は LINEログインの戻りで付くもの。Supabaseに横取りされるとLINEのログインが完了しないので、URLからの自動検出は使わない */
       sb = mod.createClient(SUPABASE_URL, SUPABASE_ANON, {
-        auth: { detectSessionInUrl: true, flowType: pkce ? "pkce" : "implicit" }
+        auth: { detectSessionInUrl: false, flowType: "implicit" }
       });
        sb.auth.onAuthStateChange(function(_e, session){
          if(_e === "PASSWORD_RECOVERY" && cfg && cfg.onRecovery) cfg.onRecovery();
@@ -5430,7 +5430,12 @@ class Component extends DCLogic {
   /* ── クラウド同期の配線 ── */
   /* 起動時：保存済みログインが有効ならそのまま使い、無ければLINEログインを始める */
   lineBoot(){
-    var self=this, p=this.initSync();
+    var self=this;
+    /* LINEログインから戻った直後は、先にLIFFの処理（URLの code の受け取り）を済ませる */
+    var back=/[?&](code|liffClientId|liff\.state)=/.test(String(location.search||""));
+    var lp0=null; try{ lp0=localStorage.getItem("vegalta-line-pending"); }catch(e){}
+    if(back || lp0){ this.lineAuth(false); return; }
+    var p=this.initSync();
     if(!p){ this.lineAuth(false); return; }
     p.then(function(){ return window.VGSync.validateSession(); }).then(function(ok){
       var lp=null; try{ lp=localStorage.getItem("vegalta-line-pending"); }catch(e){}
@@ -5450,6 +5455,13 @@ class Component extends DCLogic {
     });
     load.then(function(){ return window.liff.init({liffId:id}); }).then(function(){
       if(!window.liff.isLoggedIn()){
+        /* 何度もログインへ移動してしまう場合は止める（無限ループ防止） */
+        var tries=[], nowT=Date.now();
+        try{ tries=JSON.parse(localStorage.getItem("vegalta-line-tries")||"[]").filter(function(t){ return nowT-t<180000; }); tries.push(nowT); localStorage.setItem("vegalta-line-tries", JSON.stringify(tries)); }catch(e){}
+        if(tries.length>3){
+          try{ localStorage.removeItem("vegalta-line-pending"); localStorage.removeItem("vegalta-line-tries"); }catch(e){}
+          throw new Error("ログインを繰り返しています。少し時間をおいて、もう一度お試しください");
+        }
         try{ localStorage.setItem("vegalta-line-pending", link?"link":"login"); }catch(e){}
         window.liff.login({redirectUri: location.href.split("#")[0]});
         return;
@@ -5460,6 +5472,7 @@ class Component extends DCLogic {
       return p.then(function(){ return VGSync.signInWithLine(tok, !!link); }).then(function(r){
         if(r.error) throw new Error(r.error);
         if(r.linked){ self.setState({gateBusy:false, gateMsg:""}); self.toast("LINEを連携しました"); return; }
+        try{ localStorage.removeItem("vegalta-line-tries"); }catch(e){}
         self.lsSet("vegalta-mode","cloud");
         self.setState({gate:null, gateBusy:false, gateMsg:"", gatePass:""});
       });
