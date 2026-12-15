@@ -6048,8 +6048,8 @@ class Component extends DCLogic {
       var sd=Math.min(hh*0.66, 40), rr=sd/2;
       var scx=x+ww-rr+8, sy2=y+rr-13;
       if(wallResult && oc){
-        var bwC=sd*1.2, bhC=bwC*0.43;
-        var bcx=x+ww-bwC/2-3, bcy=y+bhC/2+3;
+        var bwC=sd*1.4, bhC=bwC*0.43;
+        var bcx=x+ww-bwC/2+5, bcy=y-4+bhC/2;
         self.drawScoreBadge(ctx, bcx, bcy, bwC, bhC, m, oc, GK);
         ctx.textAlign="center"; ctx.textBaseline="middle";
       } else if(wallStamp && s){
