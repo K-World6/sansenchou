@@ -4268,7 +4268,10 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
                   <span aria-label="{{ cell.pLabel }}" style="position:absolute;right:2px;bottom:2px;width:11px;height:11px;border-radius:50%;display:grid;place-items:center;background:#4fd1a5;box-shadow:0 0 0 1px rgba(5,40,29,.85);font-size:6.5px;font-weight:800;color:#05281d;pointer-events:none">旅</span>
                 </sc-if>
                 <sc-if value="{{ cell.hasP0 }}" hint-placeholder-val="{{ false }}">
-                  <span aria-label="{{ cell.p0Label }}" style="position:absolute;left:2px;bottom:2px;width:11px;height:11px;border-radius:50%;display:grid;place-items:center;background:#4fd1a5;box-shadow:0 0 0 1px rgba(5,40,29,.85);font-size:6.5px;font-weight:800;color:#05281d;pointer-events:none">{{ cell.p0Txt }}</span>
+                  <span aria-label="{{ cell.p0Label }}" style="position:absolute;left:0;right:0;top:12.5px;display:flex;justify-content:center;gap:2px;pointer-events:none">
+                    <sc-if value="{{ cell.p0Mv }}" hint-placeholder-val="{{ false }}"><span style="padding:.5px 2.5px;border-radius:3px;background:#4fd1a5;color:#05281d;font-size:7px;font-weight:800;line-height:1.15;box-shadow:0 0 0 .6px rgba(5,40,29,.8)">移動</span></sc-if>
+                    <sc-if value="{{ cell.p0St }}" hint-placeholder-val="{{ false }}"><span style="padding:.5px 2.5px;border-radius:3px;background:#b79cf0;color:#1c0f40;font-size:7px;font-weight:800;line-height:1.15;box-shadow:0 0 0 .6px rgba(28,15,64,.8)">宿泊</span></sc-if>
+                  </span>
                 </sc-if>
                 <span style="position:relative;display:block;font-size:10.5px;font-weight:800;color:{{ cell.tone }};font-variant-numeric:tabular-nums;line-height:1.1;text-shadow:0 1px 3px rgba(0,0,0,.85);transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">{{ cell.n }}</span>
                 <sc-if value="{{ cell.hasM }}" hint-placeholder-val="{{ false }}">
@@ -7747,7 +7750,7 @@ class Component extends DCLogic {
         if(pe){
           if(pe.day0){
             /* 試合当日の計画：試合の枠の左下に小さな丸印 */
-            cell.hasP0=true; cell.p0Txt=(pe.day0.mv&&pe.day0.st)?"旅":(pe.day0.mv?"移":"泊");
+            cell.hasP0=true; cell.p0Mv=pe.day0.mv; cell.p0St=pe.day0.st; if(m) cell.midTop="55%";
             cell.p0Label="この日に"+((pe.day0.mv&&pe.day0.st)?"移動・宿泊":(pe.day0.mv?"移動":"宿泊"))+"の計画があります";
           }
           if(pe.other){
