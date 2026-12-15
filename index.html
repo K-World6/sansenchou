@@ -8255,10 +8255,10 @@ class Component extends DCLogic {
         tkMaskRepeat: (r.s === "◎") ? "no-repeat,no-repeat,no-repeat,repeat-y,repeat-y" : "no-repeat,no-repeat",
         outcome: oc ? ({win:"勝",draw:"分",lose:"負"}[oc]) : "",
         outcomeColor: ocColor,
-        /* 結果は「2〇0」「0●2」「0△0」の形（勝ち＝白丸、負け＝黒丸、引き分け＝三角） */
+        /* 結果は「2〇0」「0●2」「0△0」の形（勝ち＝白抜き丸、負け＝塗り丸、引き分け＝三角。色は数字と同じ） */
         ocPath: (oc==="draw") ? "M8 1.6L14.6 13.6H1.4Z" : "M1.8 8a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z",
-        ocMark: (oc==="draw") ? T.ink : ocColor,
-        ocFill: (oc==="lose") ? ocColor : "none",
+        ocMark: T.ink,
+        ocFill: (oc==="lose") ? T.ink : "none",
         gf: oc ? m.result.gf : "",
         ga: oc ? m.result.ga : "",
         score: oc ? (m.result.gf+"-"+m.result.ga) : "",
