@@ -5121,10 +5121,8 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
                   <button sc-camel-on-click="{{ gateCopyLink }}" style="width:100%;padding:10px 12px;border-radius:6px;border:1px solid rgba(6,199,85,.55);background:rgba(6,199,85,.12);color:#d8ffe8;font-weight:700;letter-spacing:.06em;font-size:12.5px;font-family:inherit;cursor:pointer">リンクをコピー（LINEに送る）</button>
                 </sc-if>
               </sc-if>
-              <button sc-camel-on-click="{{ gateToLocal }}" style="width:100%;position:relative;padding:14px 12px;border-radius:6px;font-weight:800;letter-spacing:.1em;font-size:14.5px;font-family:inherit;cursor:pointer;overflow:hidden;background:#131e33;color:#e2c877;border:1px solid rgba(240,198,74,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 14px rgba(0,0,0,.4);transition:transform .09s cubic-bezier(.32,.72,0,1);animation:gbIn .5s cubic-bezier(.22,.9,.3,1) both .44s" style-active="transform:translateY(1px)">この端末だけで使う</button>
             </div>
             <div style="min-height:17px;margin:-2px 0 8px;font-size:12px;font-weight:600;text-align:left;color:{{ gateMsgColor }}">{{ gateMsg }}</div>
-            <p style="font-size:10.5px;color:#8d97a8;line-height:1.6;margin:-2px 0 12px;text-shadow:0 1px 3px rgba(0,0,0,.75)">ログインせずに始めると、記録はこの端末の中にだけ保存されます。</p>
             <p style="margin:0;padding-top:10px;border-top:1px solid rgba(203,156,66,.24);font-size:10.5px;line-height:1.7;color:#8d97a8">続けることで、<a href="#" sc-camel-on-click="{{ openTerms }}" style="color:#e1bf70;text-decoration:underline;text-underline-offset:2px">利用規約</a>に同意したものとみなします。</p>
           </sc-if>
 
@@ -5377,7 +5375,7 @@ class Component extends DCLogic {
       filter: "all",
       exp: {},
       sheet: null,
-      gate: mode ? null : "pick",
+      gate: mode==="cloud" ? null : "pick",
       gateEmail: "", gatePass: "",
       gateMsg: "", gateMsgOk: false,
       toast: null,
