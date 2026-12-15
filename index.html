@@ -5921,7 +5921,8 @@ class Component extends DCLogic {
       var cyy=y+hh/2;
       var plH=hh-10, plX=x+9;
       /* チーム名を主役にするため、日付札は控えめな寸法にする */
-      var dSize=(paddingMode==="normal") ? Math.min(58, Math.round(plH*0.56)) : Math.min(30, Math.round(plH*0.39));
+      /* 省略表示はチーム名を大きく見せるため、日付札をさらにコンパクトにする */
+      var dSize=(paddingMode==="normal") ? Math.min(58, Math.round(plH*0.56)) : Math.min(24, Math.round(plH*0.32));
       var dTxt=m.date, koTxt=(m.ko&&m.ko!=="未定")?m.ko:"未定";
       /* 正式表示は日付を控えめに（チーム名の場所を空ける） */
       var dFont=Math.round(dSize*(paddingMode==="normal" ? 0.94 : 1.14));
@@ -5977,7 +5978,7 @@ class Component extends DCLogic {
 
       /* 相手エンブレム。1枚でも読めていれば全券で同じ幅を確保し、チーム名の起点を揃える */
       if(crestMap && Object.keys(crestMap).length){
-        var eBox = Math.round(Math.min(plH*0.92, hh*0.8));
+        var eBox = Math.round((paddingMode==="normal") ? Math.min(plH*0.92, hh*0.8) : Math.min(plH*0.76, hh*0.64));
         var eIm = crestMap[m.opp];
         if(eIm && eIm.naturalWidth){
           var eKey = String(self.CREST[m.opp]||"").split("/").pop().replace("_l.png","");
@@ -6002,7 +6003,7 @@ class Component extends DCLogic {
       var sealD = Math.min(hh*0.66, 40);
       var nRoom = (x + ww - 6) - cursor - sealD*0.10;
       /* チーム名の大きさは券ごとに変えず、最長の名前が収まる寸法に揃える */
-      var nWant = Math.round(hh*(paddingMode==="normal" ? 0.66 : 0.78));
+      var nWant = Math.round(hh*(paddingMode==="normal" ? 0.66 : 0.86));
       if(self._wallNameSize == null){
         var probe = (paddingMode==="normal") ? "" : "";
         var longest = "";
@@ -6013,9 +6014,9 @@ class Component extends DCLogic {
         });
         /* 省略表示は3文字を基準に揃える。正式表示は最長の名前に合わせる */
         var base = (paddingMode==="normal") ? longest
-                 : (longest.length>3 ? longest.slice(0,3)+"　" : longest);
+                 : (longest.length>3 ? longest.slice(0,3) : longest);
         /* 長い名前は最大14%の長体で収める前提にし、そのぶん全体の字を大きくする */
-        self._wallNameSize = self.fitFont(ctx, base, Math.max(20, nRoom)/0.86, nWant, 14, "800", GK);
+        self._wallNameSize = self.fitFont(ctx, base, Math.max(20, nRoom)/(paddingMode==="normal" ? 0.86 : 0.8), nWant, 14, "800", GK);
       }
       var nSize = self._wallNameSize;
       /* 収まりきらない場合は右端を基準に置く */
