@@ -3617,15 +3617,8 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
 .vg-gtitle{background-image:linear-gradient(172deg,transparent 40%,rgba(255,252,235,.9) 50%,transparent 60%),linear-gradient(155deg,#f6e3a6 0%,#e1bf70 30%,#cb9c42 60%,#8a6b2a 100%) !important;background-size:100% 260%,100% 100% !important;background-repeat:no-repeat !important;animation:gtIn .9s cubic-bezier(.22,.9,.3,1) both .1s,vgShineV 4.4s ease-in-out 1.2s infinite !important}
 .vg-ttl{display:inline-block;text-shadow:none;color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(105deg,transparent 36%,rgba(255,252,235,1) 50%,transparent 64%),linear-gradient(#f6d066,#f6d066);background-size:260% 100%,100% 100%;background-repeat:no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.95));animation:vgShine 4.2s ease-in-out .8s infinite}
 html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-next,html.vg-typing .vg-ttl,html.vg-typing .vg-shineHost,html.vg-typing .vg-gtitle{animation-play-state:paused !important}
-/* コミュニティ：控えめな常時アニメ（カード上部の光の走り・当日の縁の脈動） */
-@keyframes vgSweep{0%,58%{transform:translateX(-130%) skewX(-18deg)}100%{transform:translateX(330%) skewX(-18deg)}}
-@keyframes vgBarPulse{0%,100%{opacity:.55}50%{opacity:1}}
-.vg-cm-sweep{position:absolute;top:0;bottom:0;left:0;width:34%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,244,205,.14),transparent);animation:vgSweep 9s ease-in-out infinite}
-.vg-cm-bar{animation:vgBarPulse 3.2s ease-in-out infinite}
 /* LINEアプリ内で開いたとき、LINEの上部バーと見出しパネルが被らないよう少し下げる */
 @media (max-width:699px){html.vg-inline .vg-shell > header{top:calc(env(safe-area-inset-top, 0px) + 9px) !important}}
-html.vg-typing .vg-cm-sweep,html.vg-typing .vg-cm-bar{animation-play-state:paused !important}
-@media (prefers-reduced-motion:reduce){.vg-cm-sweep{display:none}.vg-cm-bar{animation:none !important}}
 @media (prefers-reduced-motion:reduce){
   .vg-shell::before,.vg-breathe,.vg-next,.vg-ttl,.vg-shineHost{animation:none !important}
   .vg-gtitle{animation:gtIn .01ms both !important}
@@ -4444,8 +4437,8 @@ html.vg-typing .vg-cm-sweep,html.vg-typing .vg-cm-bar{animation-play-state:pause
           </section>
         </sc-if>
         <sc-for list="{{ commMatches }}" as="c" hint-placeholder-count="2">
-          <section style="flex:none;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,rgba(9,14,26,.82),rgba(5,8,15,.9));border:1px solid {{ c.rowBd }}">
-            <div style="position:relative;overflow:hidden;padding:10px 12px;display:flex;align-items:center;gap:10px;background:{{ c.rowBg }}"><span class="vg-cm-sweep"></span>
+          <section style="flex:none;border-radius:9px;overflow:hidden;-webkit-user-select:text;user-select:text;background:linear-gradient(180deg,rgba(9,14,26,.82),rgba(5,8,15,.9));border:1px solid {{ c.rowBd }}">
+            <div style="position:relative;overflow:hidden;padding:10px 12px;display:flex;align-items:center;gap:10px;background:{{ c.rowBg }}">
               <div style="flex:none;text-align:center;min-width:44px">
                 <div style="font-size:15px;font-weight:800;color:{{ c.dcol }};line-height:1.1">{{ c.md }}</div>
                 <div style="margin-top:2px;font-size:9px;color:rgba(255,255,255,.7)">{{ c.dowko }}</div>
@@ -4467,7 +4460,7 @@ html.vg-typing .vg-cm-sweep,html.vg-typing .vg-cm-bar{animation-play-state:pause
                     <span style="padding:1px 7px;border-radius:999px;font-size:9px;font-weight:800;background:{{ d.relBg }};color:{{ d.relFg }}">{{ d.rel }}</span>
                   </div>
                   <sc-for list="{{ d.lines }}" as="l" hint-placeholder-count="2">
-                    <div class="{{ l.cls }}" style="margin-top:5px;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.055);border-left:2px solid {{ l.bar }};font-size:11px;line-height:1.55;color:rgba(255,255,255,.9)">
+                    <div style="margin-top:5px;padding:6px 9px;border-radius:5px;background:rgba(255,255,255,.055);border-left:2px solid {{ l.bar }};font-size:11px;line-height:1.55;color:rgba(255,255,255,.9)">
                       <span style="font-weight:800;color:#ffe9ac">{{ l.names }}</span><span style="color:rgba(255,255,255,.5)">：</span><span style="color:{{ l.fg }}">{{ l.text }}</span>
                     </div>
                   </sc-for>
@@ -4476,6 +4469,9 @@ html.vg-typing .vg-cm-sweep,html.vg-typing .vg-cm-bar{animation-play-state:pause
               <sc-if value="{{ c.hasMaybe }}" hint-placeholder-val="{{ false }}">
                 <div style="margin-top:9px;font-size:10px;color:rgba(255,255,255,.5)">検討中：{{ c.maybe }}</div>
               </sc-if>
+              <div style="display:flex;justify-content:flex-end;margin-top:10px">
+                <button sc-camel-on-click="{{ c.onCopy }}" style="height:30px;padding:0 14px;border-radius:7px;border:1px solid rgba(240,198,74,.4);background:rgba(240,198,74,.1);color:#ffe9ac;font-size:11px;font-weight:700;letter-spacing:.06em">テキストをコピー</button>
+              </div>
             </div>
           </section>
         </sc-for>
@@ -7411,6 +7407,24 @@ class Component extends DCLogic {
     }).catch(function(){});
   }
 
+  /* テキストをクリップボードへ（古いiOSでも動くよう予備の方法つき） */
+  copyText(text){
+    var self=this, ok=function(){ self.toast("コピーしました"); };
+    var fallback=function(){
+      try{
+        var ta=document.createElement("textarea");
+        ta.value=text; ta.setAttribute("readonly","");
+        ta.style.cssText="position:fixed;left:0;top:0;opacity:0;font-size:16px";
+        document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+        var r=document.execCommand("copy"); document.body.removeChild(ta);
+        if(r) ok(); else self.toast("コピーできませんでした。長押しで選択してください");
+      }catch(e){ self.toast("コピーできませんでした。長押しで選択してください"); }
+    };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else fallback();
+  }
+
   /* ══ コミュニティ（みんなの参戦予定） ══ */
   commVals(){
     var self=this, st=this.state, user=st.user, sh=st.shared;
@@ -7462,6 +7476,7 @@ class Component extends DCLogic {
       var offs={0:true};
       going.forEach(function(e){ e.plan.forEach(function(p){ offs[p.o||0]=true; }); });
       var keys=Object.keys(offs).map(Number).sort(function(a,b){ return a-b; });
+      var copyParts=[];
       var days=keys.map(function(o){
         var pd=self.planDay(m,o);
         var groups={}, order=[];
@@ -7479,19 +7494,25 @@ class Component extends DCLogic {
           var text=parts.join("、"), dim=false;
           if(!text){ if(o!==0) return; text="移動・宿泊は未入力"; dim=true; }
           var k=String(text).normalize("NFKC").replace(/\s+/g,"").toLowerCase()+"|"+dim;   /* 全角半角・空白の違いは同じ内容とみなして集計 */
-          if(!groups[k]){ groups[k]={text:text, dim:dim, names:[]}; order.push(k); }
+          if(!groups[k]){ groups[k]={text:text, dim:dim, names:[], plain:[]}; order.push(k); }
           groups[k].names.push(e.me ? e.name+"（あなた）" : e.name);
+          groups[k].plain.push(e.name);
         });
         var rel=pd.rel, isDay=(o===0);
+        copyParts.push("■"+pd.date+" "+rel);
+        order.forEach(function(k2){ var g2=groups[k2]; copyParts.push("・"+g2.plain.join("、")+"："+g2.text); });
         return {date:pd.date, rel:rel,
           relBg: isDay?"rgba(240,198,74,.22)":"rgba(255,255,255,.08)", relFg: isDay?"#ffdf8a":"rgba(255,255,255,.7)",
           lines: order.map(function(k){ var g=groups[k];
-            return {names:g.names.join("、"), text:g.text, cls:(isDay&&!g.dim)?"vg-cm-bar":"", fg:g.dim?"rgba(255,255,255,.4)":"rgba(255,255,255,.9)",
+            return {names:g.names.join("、"), text:g.text, fg:g.dim?"rgba(255,255,255,.4)":"rgba(255,255,255,.9)",
               bar: g.dim?"rgba(255,255,255,.18)":(isDay?"#f0c64a":"#8ab6f6")}; })};
       }).filter(function(d){ return d.lines.length; });
       var dow0=String(m.dow).split("・")[0];
       var dcol=(dow0==="日"||String(m.dow).indexOf("祝")>=0)?"#ff9d92":(dow0==="土"?"#a3c6ff":"rgba(255,255,255,.92)");
-      list.push({k:m._k, c:{id:mid, md:m.date, dowko:dow0+" "+(m.ko||""), dcol:dcol,
+      var head=m.date+"("+dow0+") "+(m.ko||"")+" "+m.opp+"（"+(m.home?"HOME":"AWAY")+"）"+(m.venue?" "+m.venue:"");
+      var copyText=[head, going.length?("参戦 "+going.length+"人"):"検討中のみ", ""].concat(copyParts)
+        .concat(maybe.length?["","検討中："+maybe.map(function(e){ return e.name; }).join("、")]:[]).join("\n");
+      list.push({k:m._k, c:{id:mid, onCopy:function(){ self.haptic(8); self.copyText(copyText); }, md:m.date, dowko:dow0+" "+(m.ko||""), dcol:dcol,
         opp:m.opp, ha:m.home?"HOME":"AWAY", haC:m.home?"#f0c64a":"#a8c8f0",
         hasEmb:!!self.crestUrl(m.opp), embBg:self.crestUrl(m.opp)?("url(\""+self.crestUrl(m.opp)+"\")"):"none",
         embSize:self.crestUrl(m.opp)?self.crestSizeAt(m.opp,34):"contain", embLabel:m.opp+"のエンブレム",
