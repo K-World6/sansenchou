@@ -4457,16 +4457,18 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
             </div>
             <div style="padding:4px 12px 11px">
               <sc-for list="{{ c.days }}" as="d" hint-placeholder-count="2">
-                <div style="margin-top:9px">
-                  <div style="display:flex;align-items:center;gap:7px">
+                <div style="margin-top:9px;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-left:3px solid {{ d.bar }}">
+                  <div style="display:flex;align-items:center;gap:7px;padding:7px 11px;background:rgba(255,255,255,.04)">
                     <span style="font-size:11.5px;font-weight:800;color:#ffe9ac">{{ d.date }}</span>
                     <span style="padding:1px 7px;border-radius:999px;font-size:9px;font-weight:800;background:{{ d.relBg }};color:{{ d.relFg }}">{{ d.rel }}</span>
                   </div>
-                  <sc-for list="{{ d.lines }}" as="l" hint-placeholder-count="2">
-                    <div style="margin-top:5px;padding:6px 9px;border-radius:5px;background:rgba(255,255,255,.055);border-left:2px solid {{ l.bar }};font-size:11px;line-height:1.55;color:rgba(255,255,255,.9)">
-                      <span style="font-weight:800;color:#ffe9ac">{{ l.names }}</span><span style="color:rgba(255,255,255,.5)">：</span><span style="color:{{ l.fg }}">{{ l.text }}</span>
-                    </div>
-                  </sc-for>
+                  <div style="padding:2px 11px 4px">
+                    <sc-for list="{{ d.lines }}" as="l" hint-placeholder-count="2">
+                      <div style="padding:7px 0;border-top:1px dotted {{ l.sep }};font-size:11px;line-height:1.6;color:rgba(255,255,255,.9)">
+                        <span style="font-weight:800;color:#ffe9ac">{{ l.names }}</span><span style="color:rgba(255,255,255,.5)">：</span><span style="color:{{ l.fg }}">{{ l.text }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
                 </div>
               </sc-for>
               <sc-if value="{{ c.hasMaybe }}" hint-placeholder-val="{{ false }}">
@@ -7505,10 +7507,11 @@ class Component extends DCLogic {
         copyParts.push("■"+pd.date+" "+rel);
         order.forEach(function(k2){ var g2=groups[k2]; copyParts.push("・"+g2.plain.join("、")+"："+g2.text); });
         return {date:pd.date, rel:rel,
+          bar: isDay?"#f0c64a":"#8ab6f6",
           relBg: isDay?"rgba(240,198,74,.22)":"rgba(255,255,255,.08)", relFg: isDay?"#ffdf8a":"rgba(255,255,255,.7)",
           lines: order.map(function(k){ var g=groups[k];
             return {names:g.names.join("、"), text:g.text, fg:g.dim?"rgba(255,255,255,.4)":"rgba(255,255,255,.9)",
-              bar: g.dim?"rgba(255,255,255,.18)":(isDay?"#f0c64a":"#8ab6f6")}; })};
+              sep:"rgba(255,255,255,.16)"}; })};
       }).filter(function(d){ return d.lines.length; });
       var dow0=String(m.dow).split("・")[0];
       var dcol=(dow0==="日"||String(m.dow).indexOf("祝")>=0)?"#ff9d92":(dow0==="土"?"#a3c6ff":"rgba(255,255,255,.92)");
