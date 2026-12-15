@@ -2462,7 +2462,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
   }
   /* LINEログイン（LIFF）。LINEのIDトークンをEdge Function「line-auth」で検証し、Supabaseのログインにつなぐ。
      link=true のときは、いまログイン中のアカウントにLINEを連携するだけ */
-  var LIFF_ID = "";   /* ← LINE DevelopersのLIFF IDを入れるとLINEログインが有効になる */
+  var LIFF_ID = "2013203477-Yl8BsNL2";   /* LINE DevelopersのLIFF ID（LINEログイン用） */
   function callLine(idToken, link){
     if(!sb) return Promise.resolve({error:"同期機能を読み込めませんでした"});
     return sb.auth.getSession().then(function(r){
