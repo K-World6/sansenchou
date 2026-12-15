@@ -7083,7 +7083,7 @@ class Component extends DCLogic {
     });
     var ana=this.analysisVals();
     return Object.assign(ana, {
-      dashViewBtns: [{k:"att",lbl:"参戦成績"},{k:"table",lbl:"順位表"},{k:"ana",lbl:"データ分析"}].map(function(v){
+      dashViewBtns: [{k:"table",lbl:"順位表"},{k:"ana",lbl:"データ分析"},{k:"att",lbl:"参戦成績"}].map(function(v){
         var sel=st.dashView===v.k;
         return {lbl:v.lbl, bg: sel?"rgba(240,198,74,.20)":"rgba(255,255,255,.06)", fg: sel?"#ffdf8a":"rgba(255,255,255,.66)",
           bd: sel?"rgba(240,198,74,.4)":"rgba(255,255,255,.1)",
@@ -7618,7 +7618,7 @@ class Component extends DCLogic {
     /* 試合ごとに、参加者（自分は端末の最新、他の人は共有データ）を集める */
     var by={};
     var add=function(mid, e){ (by[mid]=by[mid]||[]).push(e); };
-    var pairs=this.scopedPairs("all"), pmap={};
+    var pairs=this.scopedPairs("all").filter(function(pr){ return pr.sid===st.seasonId; }), pmap={};
     pairs.forEach(function(pr){
       var mid=(pr.sid?pr.sid+"|":"")+pr.m.id; pmap[mid]=pr;
       var s0=pr.r && pr.r.s;
@@ -8471,7 +8471,7 @@ class Component extends DCLogic {
       isCost: tb==="cost",
       isWall: tb==="wall",
       isComm: tb==="comm",
-      hasScope: (tb==="dash" && this.state.dashView==="att")||tb==="cost"||tb==="map"||tb==="comm",
+      hasScope: (tb==="dash" && this.state.dashView==="att")||tb==="cost"||tb==="map",
       showFilterBtn: !(tb==="dash"||tb==="cost"||tb==="map"||tb==="comm"||tb==="cal"),
       showMonthBtn: tb==="cal",
       monthLabel: (function(){
