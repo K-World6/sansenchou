@@ -6106,6 +6106,8 @@ class Component extends DCLogic {
     if(this._fitRaf) cancelAnimationFrame(this._fitRaf);
     if(this._sheetT) clearTimeout(this._sheetT);
     document.removeEventListener("pointerdown", this._touch);
+    if(this._lockDown){ document.removeEventListener("pointerdown", this._lockDown, true); document.removeEventListener("touchstart", this._lockDown, true); }
+    if(this._lockScroll) document.removeEventListener("scroll", this._lockScroll, true);
     if(this._focIn) document.removeEventListener("focusin", this._focIn);
     if(this._focOut) document.removeEventListener("focusout", this._focOut);
     if(this._fit){
@@ -6554,10 +6556,34 @@ class Component extends DCLogic {
         self.fitViewport(); self.guardShell(); self.fitTop(); self.fitBottom();
       });
     };
+    /* 入力欄をタップした瞬間の位置を覚えておく。iOSは入力欄にフォーカスすると、
+       すでに見えている欄でも勝手にスクロールして動かすため、見えている欄なら元の位置へ戻す */
+    function nearInput(t){ return t && t.closest ? t.closest("input,textarea") : null; }
+    this._lockDown = function(e){
+      var el = nearInput(e.target); if(!el) return;
+      var m = self.scrollRef && self.scrollRef.current;
+      if(m && m.contains(el)){ self._lock = {host:m, top:m.scrollTop, el:el, until:Date.now()+1500, armed:false}; }
+    };
+    this._lockScroll = function(e){
+      var L = self._lock; if(!L || e.target !== L.host) return;
+      if(!L.armed || Date.now() > L.until) return;
+      if(Math.abs(L.host.scrollTop - L.top) < 2) return;
+      /* 元の位置で入力欄がキーボードに隠れない（画面の上〜中ほど）ときだけ戻す */
+      var vv = window.visualViewport, full = window.innerHeight || 0;
+      var vh = vv && vv.height ? vv.height : full;
+      var limit = (full - vh > 120) ? vh : Math.round(full * .56);
+      var r = L.el.getBoundingClientRect();
+      var topAt = r.top + (L.host.scrollTop - L.top);
+      if(topAt + r.height < limit - 12 && topAt > 0){ L.host.scrollTop = L.top; }
+    };
+    document.addEventListener("pointerdown", this._lockDown, {capture:true, passive:true});
+    document.addEventListener("touchstart", this._lockDown, {capture:true, passive:true});
+    document.addEventListener("scroll", this._lockScroll, true);
     this._focIn = function(e){
       var t=e.target;
       if(!t || !t.tagName) return;
       if(t.tagName!=="INPUT" && t.tagName!=="TEXTAREA") return;
+      if(self._lock && self._lock.el===t && Date.now() < self._lock.until){ self._lock.armed = true; }
       self._kb = true;
       try{ document.documentElement.classList.add("vg-typing"); }catch(_){}
       /* scrollIntoView はページ（layout viewport）ごと動かしてしまい、
@@ -6567,6 +6593,8 @@ class Component extends DCLogic {
         self.fitKeyboard();
         self.revealInput(t);
       }, 260);
+      /* キーボードが出きってからもう一度だけ「隠れていたら最小限ずらす」を確認する */
+      setTimeout(function(){ if(self._kb){ self.fitKeyboard(); self.revealInput(t); } }, 900);
     };
     this._focOut = function(){
       self._kb = false;
