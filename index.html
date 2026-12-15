@@ -7463,15 +7463,15 @@ class Component extends DCLogic {
           bd: isToday ? "rgba(255,255,255,.9)" : (m ? "rgba(255,255,255,.46)" : "rgba(255,255,255,.3)"),
           opp:"", hasCrest:false, crestBg:"none", crestLabel:"", hasEmb:false, noEmb:false, embBg:"none", embSize:"contain", midTop:"50%", short:"", ko:"", shortSize:"13px", shortSp:"-.01em", glyph:"", gcolor:"transparent", onTap:null};
         if(m){
-          /* 右上＝キックオフ、エンブレムの下＝結果札（2〇0）＋参戦スタンプ（済・予・検・非） */
+          /* 右上＝キックオフ、エンブレムの下＝結果札（2〇0）または参戦スタンプ（済・予・検・非） */
           var st=(rec[m.id]||{}).s, oc=self.outcome(m);
           var stC = st ? self.STATUS_COLOR[st] : "rgba(255,255,255,.30)";
           cell.glyph = st ? self.STATUS_GLYPH[st] : "未"; cell.gcolor=stC;
           var ss=self.sealStyle(stC); cell.sFill=ss.fill; cell.sRing=ss.ring;
           cell.stLabel = st ? self.STATUS_LABEL[st] : "未選択";
-          /* 結果札と並ぶ時は紺の下地を敷いて読みやすくする */
-          cell.stBack = oc ? "#101a2c" : "transparent";
-          cell.hasSt = !!st || !oc;
+          /* 結果が出ていれば結果札のみ、出ていなければ参戦スタンプのみ（どちらもエンブレム下の中央） */
+          cell.stBack = "transparent";
+          cell.hasSt = !oc;
           cell.hasRes = !!oc;
           if(oc){
             cell.gf=m.result.gf; cell.ga=m.result.ga;
