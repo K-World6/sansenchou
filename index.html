@@ -4455,6 +4455,9 @@ html.vg-typing .vg-cm-sweep,html.vg-typing .vg-cm-bar{animation-play-state:pause
                 <div style="font-size:15px;font-weight:800;color:{{ c.dcol }};line-height:1.1">{{ c.md }}</div>
                 <div style="margin-top:2px;font-size:9px;color:rgba(255,255,255,.7)">{{ c.dowko }}</div>
               </div>
+              <sc-if value="{{ c.hasEmb }}" hint-placeholder-val="{{ true }}">
+                <span role="img" aria-label="{{ c.embLabel }}" style="flex:none;display:block;width:46px;height:38px;background-image:{{ c.embBg }};background-size:{{ c.embSize }};background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))"></span>
+              </sc-if>
               <div style="flex:1;min-width:0">
                 <div style="font-size:13.5px;font-weight:800;color:#fff;letter-spacing:.02em">{{ c.opp }}<span style="margin-left:7px;font-size:9px;font-weight:800;color:{{ c.haC }}">{{ c.ha }}</span></div>
                 <div style="margin-top:2px;font-size:9.5px;color:rgba(255,255,255,.62);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.venue }}</div>
@@ -7472,6 +7475,8 @@ class Component extends DCLogic {
       var dcol=(dow0==="日"||String(m.dow).indexOf("祝")>=0)?"#ff9d92":(dow0==="土"?"#a3c6ff":"rgba(255,255,255,.92)");
       list.push({k:m._k, c:{id:mid, md:m.date, dowko:dow0+" "+(m.ko||""), dcol:dcol,
         opp:m.opp, ha:m.home?"HOME":"AWAY", haC:m.home?"#f0c64a":"#a8c8f0",
+        hasEmb:!!self.crestUrl(m.opp), embBg:self.crestUrl(m.opp)?("url(\""+self.crestUrl(m.opp)+"\")"):"none",
+        embSize:self.crestUrl(m.opp)?self.crestSizeAt(m.opp,34):"contain", embLabel:m.opp+"のエンブレム",
         venue:m.venue||"",
         rowBg: m.home?"linear-gradient(180deg,rgba(240,198,74,.28),rgba(240,198,74,.12))":"linear-gradient(180deg,rgba(138,182,246,.28),rgba(138,182,246,.12))",
         rowBd: m.home?"rgba(240,198,74,.42)":"rgba(138,182,246,.42)",
