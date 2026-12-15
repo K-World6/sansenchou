@@ -4187,21 +4187,32 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
                   <span style="position:absolute;inset:0.5px;border-radius:5px;background:{{ cell.bg }};border:1px solid {{ cell.bd }};pointer-events:none;transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)"></span>
                 </sc-if>
                 <span style="position:relative;display:block;font-size:10.5px;font-weight:800;color:{{ cell.tone }};font-variant-numeric:tabular-nums;line-height:1.1;text-shadow:0 1px 3px rgba(0,0,0,.85);transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">{{ cell.n }}</span>
+                <sc-if value="{{ cell.hasM }}" hint-placeholder-val="{{ false }}">
+                  <span style="position:absolute;right:3px;top:2.5px;font-size:8.5px;font-weight:800;letter-spacing:-.04em;line-height:1.1;color:rgba(255,255,255,.82);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 3px rgba(3,7,14,.9)">{{ cell.ko }}</span>
+                </sc-if>
                 <sc-if value="{{ cell.hasCrest }}" hint-placeholder-val="{{ false }}">
-                  <span style="position:absolute;left:0;right:0;top:{{ cell.midTop }};transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none">
+                  <span style="position:absolute;left:0;right:0;top:{{ cell.midTop }};transform:translateY(-50%);display:flex;justify-content:center;pointer-events:none">
                     <sc-if value="{{ cell.hasEmb }}" hint-placeholder-val="{{ false }}">
-                      <span role="img" aria-label="{{ cell.crestLabel }}" style="display:block;width:32px;height:25px;background-image:{{ cell.embBg }};background-size:{{ cell.embSize }};background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 1px 1.5px rgba(3,7,14,.75))"></span>
+                      <span role="img" aria-label="{{ cell.crestLabel }}" style="display:block;width:30px;height:22px;background-image:{{ cell.embBg }};background-size:{{ cell.embSize }};background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 1px 1.5px rgba(3,7,14,.75))"></span>
                     </sc-if>
                     <sc-if value="{{ cell.noEmb }}" hint-placeholder-val="{{ false }}">
                       <span style="font-size:{{ cell.shortSize }};font-weight:800;letter-spacing:{{ cell.shortSp }};color:rgba(255,255,255,.97);white-space:nowrap;text-shadow:0 1px 3px rgba(3,7,14,.9),0 0 2px rgba(3,7,14,.8)">{{ cell.short }}</span>
                     </sc-if>
-                    <span style="font-size:10.5px;font-weight:800;letter-spacing:-.04em;color:rgba(255,255,255,.74);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 3px rgba(3,7,14,.9)">{{ cell.ko }}</span>
                   </span>
                 </sc-if>
                 <sc-if value="{{ cell.hasM }}" hint-placeholder-val="{{ false }}">
-                  <span style="position:absolute;right:0;top:0;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background-image:{{ cell.sFill }};box-shadow:inset 0 0 0 .6px {{ cell.sRing }},0 1px 4px -1px rgba(0,0,0,.75);transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">
-                    <svg sc-camel-view-box="0 0 44 44" width="17" height="17" aria-hidden="true" style="position:absolute;inset:0;color:{{ cell.sRing }}"><use href="#ballSeal"></use></svg>
-                    <b style="position:relative;top:-.5px;font-family:'Yuji Syuku','Hiragino Mincho ProN',serif;font-size:8.5px;font-weight:700;color:#fff;text-shadow:0 0 3px rgba(6,12,24,.95)">{{ cell.glyph }}</b>
+                  <span style="position:absolute;left:0;right:0;bottom:3px;display:flex;align-items:center;justify-content:center;gap:2px;pointer-events:none">
+                    <sc-if value="{{ cell.hasRes }}" hint-placeholder-val="{{ false }}">
+                      <span aria-label="{{ cell.resLabel }}" style="display:flex;align-items:center;gap:1px;padding:1.5px 3px;border-radius:4px;background:{{ cell.ocBadge }};box-shadow:inset 0 0 0 .6px {{ cell.ocBadgeBd }},0 1px 3px rgba(0,0,0,.5);font-size:9.5px;font-weight:800;line-height:1;letter-spacing:-.02em;color:{{ cell.ocMark }};font-variant-numeric:tabular-nums">
+                        <span>{{ cell.gf }}</span><svg sc-camel-view-box="0 0 16 16" width="7" height="7" aria-hidden="true" style="flex:none;overflow:visible"><path d="{{ cell.ocPath }}" fill="{{ cell.ocFill }}" stroke="{{ cell.ocMark }}" stroke-width="2.4" stroke-linejoin="round"></path></svg><span>{{ cell.ga }}</span>
+                      </span>
+                    </sc-if>
+                    <sc-if value="{{ cell.hasSt }}" hint-placeholder-val="{{ false }}">
+                      <span aria-label="{{ cell.stLabel }}" style="position:relative;flex:none;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background-color:{{ cell.stBack }};background-image:{{ cell.sFill }};box-shadow:inset 0 0 0 .6px {{ cell.sRing }},0 1px 4px -1px rgba(0,0,0,.75);transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">
+                        <svg sc-camel-view-box="0 0 44 44" width="15" height="15" aria-hidden="true" style="position:absolute;inset:0;color:{{ cell.sRing }}"><use href="#ballSeal"></use></svg>
+                        <b style="position:relative;top:-.5px;font-family:'Yuji Syuku','Hiragino Mincho ProN',serif;font-size:7.5px;font-weight:700;color:#fff;text-shadow:0 0 3px rgba(6,12,24,.95)">{{ cell.glyph }}</b>
+                      </span>
+                    </sc-if>
                   </span>
                 </sc-if>
               </div>
@@ -7450,11 +7461,27 @@ class Component extends DCLogic {
         var cell={n:String(d), om:false, tone:tone, hasM:!!m,
           bg: m ? (m.home ? "linear-gradient(165deg,rgba(240,198,74,.62),rgba(212,166,48,.34))" : "linear-gradient(165deg,rgba(96,152,236,.6),rgba(56,104,190,.32))") : "transparent",
           bd: isToday ? "rgba(255,255,255,.9)" : (m ? "rgba(255,255,255,.46)" : "rgba(255,255,255,.3)"),
-          opp:"", hasCrest:false, crestBg:"none", crestLabel:"", hasEmb:false, noEmb:false, embBg:"none", embSize:"contain", midTop:"53%", short:"", ko:"", shortSize:"13px", shortSp:"-.01em", glyph:"", gcolor:"transparent", onTap:null};
+          opp:"", hasCrest:false, crestBg:"none", crestLabel:"", hasEmb:false, noEmb:false, embBg:"none", embSize:"contain", midTop:"50%", short:"", ko:"", shortSize:"13px", shortSp:"-.01em", glyph:"", gcolor:"transparent", onTap:null};
         if(m){
-          var sl=seal(m);
-          cell.glyph=sl.g; cell.gcolor=sl.c;
-          var ss=self.sealStyle(sl.c); cell.sFill=ss.fill; cell.sRing=ss.ring;
+          /* 右上＝キックオフ、エンブレムの下＝結果札（2〇0）＋参戦スタンプ（済・予・検・非） */
+          var st=(rec[m.id]||{}).s, oc=self.outcome(m);
+          var stC = st ? self.STATUS_COLOR[st] : "rgba(255,255,255,.30)";
+          cell.glyph = st ? self.STATUS_GLYPH[st] : "未"; cell.gcolor=stC;
+          var ss=self.sealStyle(stC); cell.sFill=ss.fill; cell.sRing=ss.ring;
+          cell.stLabel = st ? self.STATUS_LABEL[st] : "未選択";
+          /* 結果札と並ぶ時は紺の下地を敷いて読みやすくする */
+          cell.stBack = oc ? "#101a2c" : "transparent";
+          cell.hasSt = !!st || !oc;
+          cell.hasRes = !!oc;
+          if(oc){
+            cell.gf=m.result.gf; cell.ga=m.result.ga;
+            cell.resLabel={win:"勝ち",draw:"引き分け",lose:"負け"}[oc]+" "+m.result.gf+"-"+m.result.ga;
+            cell.ocPath=(oc==="draw") ? "M8 1.6L14.6 13.6H1.4Z" : "M1.8 8a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z";
+            cell.ocMark={win:"#3a2a00",lose:"#ffffff",draw:"#1f252d"}[oc];
+            cell.ocFill=(oc==="lose") ? "#ffffff" : "none";
+            cell.ocBadge={win:"linear-gradient(160deg,#fff1b8,#f2c94c 45%,#c9961c)",lose:"linear-gradient(160deg,#3a3f47,#15181d 60%,#050608)",draw:"linear-gradient(160deg,#eef1f5,#b9c1cb 60%,#949eaa)"}[oc];
+            cell.ocBadgeBd={win:"rgba(255,244,200,.9)",lose:"rgba(255,255,255,.28)",draw:"rgba(255,255,255,.75)"}[oc];
+          }
           /* 相手はエンブレムで示す。画像が無いクラブだけ通称の文字にする */
           var cu=self.crestUrl(m.opp);
           cell.hasCrest=true;
@@ -7465,8 +7492,8 @@ class Component extends DCLogic {
             /* 透明余白を除いた見かけの高さを22pxに揃える */
             cell.embSize=self.crestSizeAt(m.opp, 22);
             cell.crestLabel=m.opp+"のエンブレム";
-            /* 左上の日付・右上の押印と重ならないよう少し下げる */
-            cell.midTop="58%";
+            /* 上段（日付・時刻）と下段（結果・スタンプ）の間に置く */
+            cell.midTop="50%";
           } else {
             cell.crestLabel=m.opp;
             /* 3文字でも2文字と同じ大きさに見えるよう、字送りだけ詰める */
