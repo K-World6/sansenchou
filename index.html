@@ -4009,15 +4009,8 @@ html.vg-typing .vg-cm-sweep,html.vg-typing .vg-cm-bar{animation-play-state:pause
                       <button sc-camel-on-click="{{ pl.onDel }}" aria-label="この計画を削除" style="flex:none;width:28px;height:28px;border-radius:50%;border:1px solid {{ row.offBd }};background:transparent;color:{{ row.inkSub }};font-size:14px;line-height:1;font-family:inherit;cursor:pointer;transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">×</button>
                     </div>
                     <sc-if value="{{ pl.isMove }}" hint-placeholder-val="{{ true }}">
-                      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">
-                        <sc-for list="{{ pl.chips }}" as="c" hint-placeholder-count="8">
-                          <button sc-camel-on-click="{{ c.onTap }}" style="height:31px;padding:0 8px;border-radius:3px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;background:{{ c.bg }};color:{{ c.fg }};border:1px solid {{ c.bd }};transition:background .18s, transform .2s cubic-bezier(.32,.72,0,1);transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ c.q }}</button>
-                        </sc-for>
-                      </div>
-                    </sc-if>
-                    <sc-if value="{{ pl.isMove }}" hint-placeholder-val="{{ true }}">
-                      <span style="display:block;margin-top:9px;font-size:9.5px;font-weight:800;letter-spacing:.06em;color:{{ row.inkSub }}">移動の詳細</span>
-                      <textarea value="{{ pl.note }}" sc-camel-on-change="{{ pl.onNote }}" placeholder="例）8:05発 はやぶさ12号 仙台→東京" rows="2" autocapitalize="off" autocorrect="off" style="display:block;width:100%;box-sizing:border-box;margin-top:2px;padding:6px 2px;resize:none;background:transparent;border:0;border-bottom:1px dotted {{ row.perf }};color:{{ row.ink }};font-size:16px;line-height:1.45;font-family:inherit;outline:none" style-focus="border-bottom-color:{{ row.ink }}"></textarea>
+                      <span style="display:block;margin-top:9px;font-size:9.5px;font-weight:800;letter-spacing:.06em;color:{{ row.inkSub }}">移動</span>
+                      <textarea value="{{ pl.note }}" sc-camel-on-change="{{ pl.onNote }}" placeholder="例）新幹線 8:05発 はやぶさ12号 仙台→東京" rows="2" autocapitalize="off" autocorrect="off" style="display:block;width:100%;box-sizing:border-box;margin-top:2px;padding:6px 2px;resize:none;background:transparent;border:0;border-bottom:1px dotted {{ row.perf }};color:{{ row.ink }};font-size:16px;line-height:1.45;font-family:inherit;outline:none" style-focus="border-bottom-color:{{ row.ink }}"></textarea>
                     </sc-if>
                     <sc-if value="{{ pl.isStay }}" hint-placeholder-val="{{ false }}">
                       <span style="display:block;margin-top:9px;font-size:9.5px;font-weight:800;letter-spacing:.06em;color:{{ row.inkSub }}">宿泊先</span>
@@ -4993,7 +4986,6 @@ class Component extends DCLogic {
     this.STATUS_LABEL = {"◎":"参戦済み","○":"参戦予定","△":"検討中","×":"非参戦"};
     this.STATUS_GLYPH = {"◎":"済","○":"予","△":"検","×":"非"};
     this.STATUS_COLOR = {"◎":"#d0413a","○":"#2f6bb8","△":"#2f8f57","×":"#8a8a8f"};
-    this.TRANSPORT_QUICK = ["車","新幹線","電車","バス","飛行機","自転車","タクシー","徒歩","未定"];
     this.HOLIDAYS = {
       2026:["1/1","1/12","2/11","2/23","3/20","4/29","5/3","5/4","5/5","5/6","7/20","8/11","9/21","9/22","9/23","10/12","11/3","11/23"],
       2027:["1/1","1/11","2/11","2/23","3/21","3/22","4/29","5/3","5/4","5/5","7/19","8/11","9/20","9/23","10/11","11/3","11/23"]
@@ -5210,7 +5202,7 @@ class Component extends DCLogic {
       var st=pr.r && pr.r.s;
       if(st!=="◎" && st!=="○" && st!=="△") return;
       var plan=self.planSorted(pr.r).filter(function(p){ return p.mv || p.st; }).map(function(p){
-        return {o:p.o, mv:!!p.mv, st:!!p.st, t:(p.t||[]).slice(0,6), n:String(p.n||"").slice(0,120), h:String(p.h||"").slice(0,120)};
+        return {o:p.o, mv:!!p.mv, st:!!p.st, t:(p.n ? [] : (p.t||[]).slice(0,6)), n:String(p.n||"").slice(0,120), h:String(p.h||"").slice(0,120)};
       });
       out.push({ match_id:(pr.sid?pr.sid+"|":"")+pr.m.id, status:st, plan:plan });
     });
@@ -6584,15 +6576,16 @@ class Component extends DCLogic {
     });
   }
   planSummary(r){
-    var pl=this.planOf(r), ts=[], stays=0, notes=0;
+    var pl=this.planOf(r), notes=[], stays=0, mvN=0;
     pl.forEach(function(p){
       if(p.st) stays++;
       if(!p.mv) return;
-      (p.t||[]).forEach(function(q){ if(ts.indexOf(q)<0) ts.push(q); });
-      if(p.n) notes++;
+      mvN++;
+      var t=String(p.n||"").trim() || (p.t||[]).filter(function(q){ return q!=="未定"; }).join("・");
+      if(t) notes.push(t);
     });
     return {
-      t: ts.length ? ts.join("・") : (notes ? "メモあり" : (pl.length ? "未選択" : "")),
+      t: notes.length ? (notes[0] + (notes.length>1 ? "　ほか"+(notes.length-1)+"件" : "")) : (mvN ? "詳細未入力" : ""),
       h: stays ? (stays+"泊") : (pl.length ? "なし" : "")
     };
   }
@@ -7197,7 +7190,7 @@ class Component extends DCLogic {
             var lab=self.planDay(m, pl.o);
             return {when:lab.date, rel:lab.rel,
               hasMv: pl.mv, hasSt: pl.st,
-              mvBody: [(pl.t||[]).join("・"), pl.n].filter(Boolean).join(" ") || "（詳細未入力）",
+              mvBody: pl.n || (pl.t||[]).join("・") || "（詳細未入力）",
               stBody: pl.h || "（詳細未入力）"};
           }),
           noPlans: this.planOf(r).length===0
@@ -7453,14 +7446,14 @@ class Component extends DCLogic {
           items.forEach(function(p){
             if(p.mv){
               var tl=(p.t||[]).filter(function(x){ return x && x!=="未定"; }).join("・");
-              var nn=String(p.n||""), tx=!nn ? (tl||"移動") : ((!tl || nn.indexOf(tl)>=0) ? nn : tl+" "+nn);
+              var nn=String(p.n||"").trim(), tx=nn || tl || "移動";
               parts.push(tx);
             }
             if(p.st) parts.push("宿泊"+(p.h?"（"+p.h+"）":""));
           });
           var text=parts.join("、"), dim=false;
           if(!text){ if(o!==0) return; text="移動・宿泊は未入力"; dim=true; }
-          var k=text+"|"+dim;
+          var k=String(text).normalize("NFKC").replace(/\s+/g,"").toLowerCase()+"|"+dim;   /* 全角半角・空白の違いは同じ内容とみなして集計 */
           if(!groups[k]){ groups[k]={text:text, dim:dim, names:[]}; order.push(k); }
           groups[k].names.push(e.me ? e.name+"（あなた）" : e.name);
         });
@@ -8108,12 +8101,7 @@ class Component extends DCLogic {
             onDel: function(){ self.haptic(10); self.setPlan(m.id, function(list){ return list.filter(function(x){ return x.id!==pid; }); }); },
             note: pl.n||"", stayNote: pl.h||"",
             onNote: function(ev){ var v=ev.target.value; upd(function(x){ x.n=v; }); },
-            onStayNote: function(ev){ var v=ev.target.value; upd(function(x){ x.h=v; }); },
-            chips: self.TRANSPORT_QUICK.filter(function(q){ return q!=="未定"; }).map(function(q){
-              var on=(pl.t||[]).indexOf(q)>=0;
-              return {q:q, bg: on ? T.fill : T.off, fg: on ? T.fillInk : T.offInk, bd: on ? T.fill : T.offBd,
-                onTap: function(){ self.haptic(6); upd(function(x){ var i=x.t.indexOf(q); if(i>=0) x.t.splice(i,1); else x.t.push(q); }); }};
-            })
+            onStayNote: function(ev){ var v=ev.target.value; upd(function(x){ x.h=v; }); }
           };
         }),
         stats: self.ORDER.map(function(k){
