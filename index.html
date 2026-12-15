@@ -3943,9 +3943,9 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
             <span style="flex:none;max-width:100%;text-align:center;font-size:9.5px;line-height:1.3;font-weight:800;letter-spacing:.01em;color:{{ row.inkSub }};transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">{{ row.comp }}</span>
             <sc-if value="{{ row.isResult }}" hint-placeholder-val="{{ false }}">
               <span aria-label="{{ row.outcome }} {{ row.score }}" style="position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1">
-                <span style="display:flex;align-items:center;gap:3px;font-size:21px;font-weight:800;letter-spacing:-.02em;color:{{ row.ocMark }};text-shadow:0 1px 2px rgba(0,0,0,.45);font-variant-numeric:tabular-nums">
+                <span style="display:flex;align-items:center;gap:2px;padding:4px 8px;border-radius:9px;text-shadow:none;background:{{ row.ocBadge }};box-shadow:inset 0 0 0 1px {{ row.ocBadgeBd }},0 2px 6px rgba(0,0,0,.45);font-size:19px;font-weight:800;letter-spacing:-.02em;color:{{ row.ocMark }};font-variant-numeric:tabular-nums">
                   <span>{{ row.gf }}</span>
-                  <svg sc-camel-view-box="0 0 16 16" width="15" height="15" aria-hidden="true" style="flex:none;overflow:visible"><path d="{{ row.ocPath }}" fill="{{ row.ocFill }}" stroke="{{ row.ocMark }}" stroke-width="2" stroke-linejoin="round"></path></svg>
+                  <svg sc-camel-view-box="0 0 16 16" width="13" height="13" aria-hidden="true" style="flex:none;overflow:visible"><path d="{{ row.ocPath }}" fill="{{ row.ocFill }}" stroke="{{ row.ocMark }}" stroke-width="2" stroke-linejoin="round"></path></svg>
                   <span>{{ row.ga }}</span>
                 </span>
                 <span style="font-size:8.5px;font-weight:800;letter-spacing:-.01em;line-height:1;color:{{ row.inkSub }};font-variant-numeric:tabular-nums">{{ row.pk }}</span>
@@ -8258,8 +8258,13 @@ class Component extends DCLogic {
         /* 結果は「2〇0」「0●2」「0△0」の形（勝ち＝白抜き丸、負け＝塗り丸、引き分け＝三角。色は数字と同じ） */
         ocPath: (oc==="draw") ? "M8 1.6L14.6 13.6H1.4Z" : "M1.8 8a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z",
         /* 勝ち＝赤、負け＝青、引き分け＝銀。券の色（HOME金／AWAY藍）によらず同じ色にする */
-        ocMark: ({win:"#ff6b5e",lose:"#6aa8ff",draw:"#d5dbe3"})[oc] || T.ink,
-        ocFill: (oc==="lose") ? "#6aa8ff" : "none",
+        ocMark: ({win:"#3a2a00",lose:"#ffffff",draw:"#1f252d"})[oc] || T.ink,
+        ocFill: (oc==="lose") ? "#ffffff" : "none",
+        /* 札の地色：勝ち＝金箔、負け＝黒、分け＝グレー。不透明な札にして券の色（HOME金）と区別する */
+        ocBadge: ({win:"linear-gradient(160deg,#fff1b8,#f2c94c 45%,#c9961c)",
+                   lose:"linear-gradient(160deg,#3a3f47,#15181d 60%,#050608)",
+                   draw:"linear-gradient(160deg,#eef1f5,#b9c1cb 60%,#949eaa)"})[oc] || "none",
+        ocBadgeBd: ({win:"rgba(255,244,200,.9)",lose:"rgba(255,255,255,.28)",draw:"rgba(255,255,255,.75)"})[oc] || "transparent",
         gf: oc ? m.result.gf : "",
         ga: oc ? m.result.ga : "",
         score: oc ? (m.result.gf+"-"+m.result.ga) : "",
