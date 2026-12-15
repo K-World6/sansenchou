@@ -2482,6 +2482,19 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
         .then(function(r){ return {error: r.error ? (r.error.message||"unknown") : null}; });
     }).catch(function(e){ return {error:String((e && e.message) || e)}; });
   }
+  /* 保存されているログイン情報がサーバー上でまだ有効か確かめる（アカウントが消えていたら端末側だけ外す） */
+  function validateSession(){
+    if(!sb) return Promise.resolve(false);
+    return sb.auth.getUser().then(function(r){
+      var ok = !!(r && r.data && r.data.user && !r.error);
+      if(ok) return true;
+      return sb.auth.signOut({scope:"local"}).catch(function(){}).then(function(){
+        user = null; lsDel("vegalta-mode");
+        if(cfg && cfg.onAuth) cfg.onAuth(null);
+        return false;
+      });
+    }).catch(function(){ return true; });   /* 通信できないときは、今のログインのままにする */
+  }
   function sendReset(email){
     if(!sb) return Promise.resolve("同期機能を読み込めませんでした");
     return sb.auth.resetPasswordForEmail(email, { redirectTo: passwordResetRedirect() })
@@ -2640,7 +2653,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     configure: configure, load: load,
     sync: function(){ return reconcile(); }, schedulePush: schedulePush,
     signUp: signUp, signIn: signIn, sendReset: sendReset, updatePassword: updatePassword,
-    liffId: LIFF_ID, signInWithLine: callLine,
+    liffId: LIFF_ID, signInWithLine: callLine, validateSession: validateSession,
     signOut: signOut, deleteAccount: deleteAccount,
     fetchCommunity: fetchCommunity,
     createGroup: createGroup, joinGroup: joinGroup, myGroups: myGroups,
@@ -4542,7 +4555,7 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
           <section style="flex:none;padding:20px 16px;border-radius:18px;text-align:center;background:linear-gradient(165deg,rgba(255,255,255,.055),rgba(255,255,255,.015));backdrop-filter:blur(25px) saturate(190%);-webkit-backdrop-filter:blur(25px) saturate(190%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 .5px 0 rgba(255,255,255,.32),0 12px 28px -18px rgba(0,0,0,.85)">
             <div style="font-size:13.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">みんなの集計はログインすると見られます</div>
             <p style="margin:9px 0 0;font-size:11px;line-height:1.85;color:rgba(255,255,255,.58);text-wrap:pretty">全国の参戦人数や経済効果は、記録を共有した人たちの匿名集計です。ログインすると集計を見られるようになり、あなたの記録も匿名で反映されます。</p>
-            <button sc-camel-on-click="{{ commToLogin }}" style="width:100%;height:44px;margin-top:14px;border-radius:13px;border:1px solid rgba(240,198,74,.42);background:linear-gradient(180deg,rgba(240,198,74,.28),rgba(240,198,74,.12));color:#ffe9ac;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">ログイン / 新規登録</button>
+            <button sc-camel-on-click="{{ commToLogin }}" style="width:100%;height:44px;margin-top:14px;border-radius:13px;border:1px solid rgba(240,198,74,.42);background:linear-gradient(180deg,rgba(240,198,74,.28),rgba(240,198,74,.12));color:#ffe9ac;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">LINEでログイン</button>
           </section>
         </sc-if>
         <sc-if value="{{ commLoading }}" hint-placeholder-val="{{ false }}">
@@ -4610,7 +4623,7 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
           <section style="flex:none;padding:20px 16px;border-radius:18px;text-align:center;background:linear-gradient(165deg,rgba(255,255,255,.055),rgba(255,255,255,.015));backdrop-filter:blur(25px) saturate(190%);-webkit-backdrop-filter:blur(25px) saturate(190%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 .5px 0 rgba(255,255,255,.32),0 12px 28px -18px rgba(0,0,0,.85)">
             <div style="font-size:13.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">グループはログインすると使えます</div>
             <p style="margin:9px 0 0;font-size:11px;line-height:1.85;color:rgba(255,255,255,.58);text-wrap:pretty">仲間と参戦予定を共有する機能です。招待コードでグループに参加したり、自分でグループを作ったりできます。共有には端末をまたいだ保存が必要なため、ログインが必要です。</p>
-            <button sc-camel-on-click="{{ grp.toLogin }}" style="width:100%;height:44px;margin-top:14px;border-radius:13px;border:1px solid rgba(240,198,74,.42);background:linear-gradient(180deg,rgba(240,198,74,.28),rgba(240,198,74,.12));color:#ffe9ac;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">ログイン / 新規登録</button>
+            <button sc-camel-on-click="{{ grp.toLogin }}" style="width:100%;height:44px;margin-top:14px;border-radius:13px;border:1px solid rgba(240,198,74,.42);background:linear-gradient(180deg,rgba(240,198,74,.28),rgba(240,198,74,.12));color:#ffe9ac;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">LINEでログイン</button>
           </section>
         </sc-if>
 
@@ -4898,7 +4911,7 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
             </div>
             <p style="margin:8px 0 0;font-size:11.5px;line-height:1.6;color:rgba(255,255,255,.72)">この端末は今、<b style="color:#fff">{{ acctState }}</b>。ログインすると記録がクラウドに保存され、別の端末でも同じ記録を見られます。</p>
             <sc-if value="{{ acctLoggedOut }}" hint-placeholder-val="{{ true }}">
-              <button sc-camel-on-click="{{ acctToLogin }}" style="width:100%;height:42px;margin-top:10px;border-radius:14px;border:1px solid rgba(240,198,74,.45);background:linear-gradient(180deg,rgba(240,198,74,.3),rgba(240,198,74,.12));color:#ffeaa8;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">ログイン / 新規登録</button>
+              <button sc-camel-on-click="{{ acctToLogin }}" style="width:100%;height:42px;margin-top:10px;border-radius:14px;border:1px solid rgba(240,198,74,.45);background:linear-gradient(180deg,rgba(240,198,74,.3),rgba(240,198,74,.12));color:#ffeaa8;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">LINEでログイン</button>
             </sc-if>
             <sc-if value="{{ acctLoggedIn }}" hint-placeholder-val="{{ false }}">
               <div style="display:flex;align-items:center;gap:7px;margin-top:9px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)">
@@ -4907,10 +4920,6 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
               </div>
               <div style="display:flex;flex-direction:column;gap:8px;margin-top:9px">
                 <button sc-camel-on-click="{{ acctSyncNow }}" style="width:100%;height:52px;border-radius:15px;border:1px solid rgba(240,198,74,.4);background:linear-gradient(180deg,rgba(240,198,74,.26),rgba(240,198,74,.1));color:#ffeaa8;font-size:15px;font-weight:800;letter-spacing:.02em;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.975);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ acctSyncLabel }}</button>
-                <sc-if value="{{ acctLineOn }}" hint-placeholder-val="{{ false }}">
-                  <button sc-camel-on-click="{{ acctLine }}" style="width:100%;height:42px;border-radius:13px;border:1px solid rgba(6,199,85,.55);background:rgba(6,199,85,.16);color:#d8ffe8;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer">LINEアカウントと連携する</button>
-                </sc-if>
-                <button sc-camel-on-click="{{ acctLogout }}" style="width:100%;height:42px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:rgba(255,255,255,.88);font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.955);transition:transform .09s cubic-bezier(.32,.72,0,1)">ログアウト</button>
               </div>
               <button sc-camel-on-click="{{ acctDelete }}" style="height:30px;margin:14px auto 0;padding:0 12px;display:block;border-radius:9px;border:1px solid rgba(192,87,79,.32);background:transparent;color:rgba(210,140,134,.82);font-size:10.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">アカウントと全記録を削除</button>
             </sc-if>
@@ -5109,11 +5118,10 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
               <sc-if value="{{ gateLineOn }}" hint-placeholder-val="{{ false }}">
                 <button sc-camel-on-click="{{ gateLine }}" style="width:100%;padding:14px 12px;border-radius:6px;border:0;font-weight:800;letter-spacing:.08em;font-size:14.5px;font-family:inherit;cursor:pointer;background:#06c755;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)">LINEでログイン</button>
               </sc-if>
-              <button sc-camel-on-click="{{ gateToReg }}" style="width:100%;position:relative;padding:14px 12px;border-radius:6px;font-weight:800;letter-spacing:.1em;font-size:14.5px;font-family:inherit;cursor:pointer;overflow:hidden;background:linear-gradient(180deg,#e6c574,#c39c3c);color:#181101;border:1px solid #8a6612;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 0 -1px 0 rgba(110,78,10,.45),0 4px 14px rgba(0,0,0,.4);text-shadow:0 1px 0 rgba(255,255,255,.32);transition:transform .09s cubic-bezier(.32,.72,0,1);animation:gbIn .5s cubic-bezier(.22,.9,.3,1) both .28s" style-active="transform:translateY(1px)">はじめて使う（新規登録）</button>
-              <button sc-camel-on-click="{{ gateToLogin }}" style="width:100%;position:relative;padding:14px 12px;border-radius:6px;font-weight:800;letter-spacing:.1em;font-size:14.5px;font-family:inherit;cursor:pointer;overflow:hidden;background:#131e33;color:#e2c877;border:1px solid rgba(240,198,74,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 14px rgba(0,0,0,.4);transition:transform .09s cubic-bezier(.32,.72,0,1);animation:gbIn .5s cubic-bezier(.22,.9,.3,1) both .36s" style-active="transform:translateY(1px)">登録済み（ログイン）</button>
               <button sc-camel-on-click="{{ gateToLocal }}" style="width:100%;position:relative;padding:14px 12px;border-radius:6px;font-weight:800;letter-spacing:.1em;font-size:14.5px;font-family:inherit;cursor:pointer;overflow:hidden;background:#131e33;color:#e2c877;border:1px solid rgba(240,198,74,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 14px rgba(0,0,0,.4);transition:transform .09s cubic-bezier(.32,.72,0,1);animation:gbIn .5s cubic-bezier(.22,.9,.3,1) both .44s" style-active="transform:translateY(1px)">この端末だけで使う</button>
             </div>
-            <p style="font-size:10.5px;color:#8d97a8;line-height:1.6;margin:-2px 0 12px;text-shadow:0 1px 3px rgba(0,0,0,.75)">登録すると、iPhone と PC など複数の端末で同じ記録を見られます。</p>
+            <div style="min-height:17px;margin:-2px 0 8px;font-size:12px;font-weight:600;text-align:left;color:{{ gateMsgColor }}">{{ gateMsg }}</div>
+            <p style="font-size:10.5px;color:#8d97a8;line-height:1.6;margin:-2px 0 12px;text-shadow:0 1px 3px rgba(0,0,0,.75)">ログインせずに始めると、記録はこの端末の中にだけ保存されます。</p>
             <p style="margin:0;padding-top:10px;border-top:1px solid rgba(203,156,66,.24);font-size:10.5px;line-height:1.7;color:#8d97a8">続けることで、<a href="#" sc-camel-on-click="{{ openTerms }}" style="color:#e1bf70;text-decoration:underline;text-underline-offset:2px">利用規約</a>に同意したものとみなします。</p>
           </sc-if>
 
@@ -5421,6 +5429,16 @@ class Component extends DCLogic {
   }
 
   /* ── クラウド同期の配線 ── */
+  /* 起動時：保存済みログインが有効ならそのまま使い、無ければLINEログインを始める */
+  lineBoot(){
+    var self=this, p=this.initSync();
+    if(!p){ this.lineAuth(false); return; }
+    p.then(function(){ return window.VGSync.validateSession(); }).then(function(ok){
+      var lp=null; try{ lp=localStorage.getItem("vegalta-line-pending"); }catch(e){}
+      if(ok && self.state.user && !lp) return;
+      self.lineAuth(false);
+    }).catch(function(){ self.lineAuth(false); });
+  }
   /* LINEログイン（LIFF）。link=true は、ログイン中のアカウントにLINEを連携する */
   lineAuth(link){
     var self=this, id=(window.VGSync && window.VGSync.liffId) || "";
@@ -5523,11 +5541,13 @@ class Component extends DCLogic {
   }
 
   componentDidMount(){
+    /* LINEアプリ内では、ログイン画面を出さずに自動でLINEログインする（ログイン済みならそのまま） */
     try{
-      var lp=localStorage.getItem("vegalta-line-pending"), md=localStorage.getItem("vegalta-mode");
+      var lp=localStorage.getItem("vegalta-line-pending");
       var inLine=/Line\//i.test(navigator.userAgent||"");
-      if(window.VGSync && window.VGSync.liffId && (lp || (inLine && md!=="local" && md!=="cloud"))){
-        var selfL=this; setTimeout(function(){ selfL.lineAuth(lp==="link"); }, 300);
+      if(window.VGSync && window.VGSync.liffId && (lp || inLine)){
+        var selfL=this;
+        setTimeout(function(){ selfL.lineBoot(); }, 300);
       }
     }catch(e){}
     var g0=this.loadGrp(), nk="";
@@ -7083,7 +7103,7 @@ class Component extends DCLogic {
       needLogin: !self.state.user,
       hasGroups: !!self.state.user && list.length>0 && !g.onboard,
       onboard: !!self.state.user && (list.length===0 || !!g.onboard),
-      toLogin: function(){ self.haptic(12); self.setState({acct:false, gate:"login", gateMsg:""}); },
+      toLogin: function(){ self.haptic(12); self.setState({acct:false, gate:"pick", gateMsg:""}); },
       backable: list.length>0,
       nick: myNick, nameInp: g.nameInp||"", codeInp: g.codeInp||"",
       errC: g.errC||"", errJ: g.errJ||"", errR: g.errR||"",
@@ -8070,7 +8090,7 @@ class Component extends DCLogic {
       commNeedLogin: !this.state.user,
       commLoading: !!this.state.user && !cd,
       commHasData: !!cd,
-      commToLogin: function(){ self.haptic(12); self.setState({acct:false, gate:"login", gateMsg:""}); },
+      commToLogin: function(){ self.haptic(12); self.setState({acct:false, gate:"pick", gateMsg:""}); },
       commIsSocial: this.state.commView==="social",
       commIsGroup: this.state.commView==="group",
       commViewBtns: [{k:"group",lbl:"グループ"},{k:"social",lbl:"ソーシャル"}].map(function(v){
@@ -8869,7 +8889,7 @@ class Component extends DCLogic {
 
     /* ゲート */
     var g = this.state.gate;
-    var gateLead = g==="pick" ? "参戦記録のつけ方を選んでください。あとから変更できます。"
+    var gateLead = g==="pick" ? "LINEでログインすると、記録がクラウドに保存され、別の端末でも同じ記録を見られます。"
       : g==="reg" ? "新しくアカウントを作ります。メールアドレスとパスワードを決めてください。"
       : g==="login" ? "登録済みのアカウントでログインします。"
       : g==="forgot" ? "パスワードの再設定。登録したメールアドレスに、再設定用のリンクを送ります。"
@@ -9046,7 +9066,7 @@ class Component extends DCLogic {
       })(),
       openAcct: function(){ self.haptic(10); self.setState({acct:true}); },
       closeAcct: function(){ self.haptic(6); self.setState({acct:false}); },
-      acctToLogin: function(){ self.haptic(12); self.setState({acct:false, gate:"login", gateMsg:""}); },
+      acctToLogin: function(){ self.haptic(12); self.setState({acct:false, gate:"pick", gateMsg:""}); },
       onNick: function(e){ self.setState({nick:e.target.value}); },
       saveNick: function(){
         self.haptic(12);
