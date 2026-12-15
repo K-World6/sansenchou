@@ -3617,15 +3617,6 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
 .vg-gtitle{background-image:linear-gradient(172deg,transparent 40%,rgba(255,252,235,.9) 50%,transparent 60%),linear-gradient(155deg,#f6e3a6 0%,#e1bf70 30%,#cb9c42 60%,#8a6b2a 100%) !important;background-size:100% 260%,100% 100% !important;background-repeat:no-repeat !important;animation:gtIn .9s cubic-bezier(.22,.9,.3,1) both .1s,vgShineV 4.4s ease-in-out 1.2s infinite !important}
 .vg-ttl{display:inline-block;text-shadow:none;color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(105deg,transparent 36%,rgba(255,252,235,1) 50%,transparent 64%),linear-gradient(#f6d066,#f6d066);background-size:260% 100%,100% 100%;background-repeat:no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.95));animation:vgShine 4.2s ease-in-out .8s infinite}
 html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-next,html.vg-typing .vg-ttl,html.vg-typing .vg-shineHost,html.vg-typing .vg-gtitle{animation-play-state:paused !important}
-/* コミュニティ（みんなの参戦予定）：金の細線と時系列。控えめな常時アニメ */
-@keyframes vgSweep{0%,58%{transform:translateX(-130%) skewX(-18deg)}100%{transform:translateX(330%) skewX(-18deg)}}
-@keyframes vgDotPulse{0%,100%{box-shadow:0 0 0 0 rgba(246,208,102,.55),0 0 6px rgba(246,208,102,.6)}50%{box-shadow:0 0 0 5px rgba(246,208,102,0),0 0 10px rgba(246,208,102,.9)}}
-@keyframes vgLineFlow{0%{background-position:0 -120px}100%{background-position:0 120px}}
-.vg-cm-sweep{position:absolute;top:0;bottom:0;left:0;width:34%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,244,205,.13),transparent);animation:vgSweep 9s ease-in-out infinite}
-.vg-cm-dot{animation:vgDotPulse 3.2s ease-in-out infinite}
-.vg-cm-line{background-image:linear-gradient(180deg,rgba(214,174,82,.1),rgba(246,214,130,.7),rgba(214,174,82,.1));background-size:100% 120px;background-repeat:repeat-y;animation:vgLineFlow 7s linear infinite}
-html.vg-typing .vg-cm-sweep,html.vg-typing .vg-cm-dot,html.vg-typing .vg-cm-line{animation-play-state:paused !important}
-@media (prefers-reduced-motion:reduce){.vg-cm-sweep,.vg-cm-dot,.vg-cm-line{animation:none !important}.vg-cm-sweep{display:none}}
 @media (prefers-reduced-motion:reduce){
   .vg-shell::before,.vg-breathe,.vg-next,.vg-ttl,.vg-shineHost{animation:none !important}
   .vg-gtitle{animation:gtIn .01ms both !important}
@@ -4432,67 +4423,58 @@ html.vg-typing .vg-cm-sweep,html.vg-typing .vg-cm-dot,html.vg-typing .vg-cm-line
         </section>
       </sc-if>
       <sc-if value="{{ commShown }}" hint-placeholder-val="{{ true }}">
-        <div style="flex:none;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid rgba(214,174,82,.28)">
+        <div style="flex:none;display:flex;gap:6px;align-items:center">
           <sc-for list="{{ commFilterBtns }}" as="v" hint-placeholder-count="2">
-            <button sc-camel-on-click="{{ v.onTap }}" style="flex:1;height:38px;background:transparent;border:0;border-bottom:2px solid {{ v.ul }};margin-bottom:-1px;color:{{ v.fg }};font-size:12.5px;font-weight:700;letter-spacing:.22em;font-family:'Hiragino Mincho ProN','Yu Mincho','Shippori Mincho',serif">{{ v.lbl }}</button>
+            <button sc-camel-on-click="{{ v.onTap }}" style="flex:1;height:40px;border-radius:14px;border:1px solid {{ v.bd }};background:{{ v.bg }};color:{{ v.fg }};font-size:12px;font-weight:700">{{ v.lbl }}</button>
           </sc-for>
-          <button sc-camel-on-click="{{ commReload }}" style="flex:none;height:38px;padding:0 4px 0 14px;background:transparent;border:0;color:rgba(240,213,140,.7);font-size:10.5px;letter-spacing:.2em;font-family:'Hiragino Mincho ProN','Yu Mincho','Shippori Mincho',serif">更新</button>
+          <button sc-camel-on-click="{{ commReload }}" aria-label="更新" style="flex:none;width:40px;height:40px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:rgba(255,255,255,.75);font-size:15px">⟳</button>
         </div>
         <sc-if value="{{ commLoading }}" hint-placeholder-val="{{ false }}">
-          <p style="margin:22px 0;text-align:center;font-size:11.5px;letter-spacing:.2em;color:rgba(255,255,255,.55)">読み込み中</p>
+          <p style="margin:18px 0;text-align:center;font-size:11.5px;color:rgba(255,255,255,.55)">読み込み中…</p>
         </sc-if>
         <sc-if value="{{ commErr }}" hint-placeholder-val="{{ false }}">
-          <p style="margin:22px 0;text-align:center;font-size:11.5px;line-height:1.7;color:#f0a89f">{{ commErrMsg }}</p>
+          <p style="margin:18px 0;text-align:center;font-size:11.5px;line-height:1.7;color:#f0a89f">{{ commErrMsg }}</p>
         </sc-if>
         <sc-if value="{{ commEmpty }}" hint-placeholder-val="{{ false }}">
-          <section style="flex:none;padding:26px 16px;text-align:center;border-radius:6px;background:linear-gradient(180deg,#0e1830,#070b16);border:1px solid rgba(214,174,82,.4);box-shadow:inset 0 0 0 3px #080d19,inset 0 0 0 4px rgba(214,174,82,.18)">
-            <div style="font-size:14px;font-weight:700;letter-spacing:.14em;color:#f0d58c;font-family:'Hiragino Mincho ProN','Yu Mincho','Shippori Mincho',serif">{{ commEmptyTitle }}</div>
-            <p style="margin:10px 0 0;font-size:10.5px;line-height:1.9;letter-spacing:.04em;color:rgba(255,255,255,.55)">参戦帳で「参戦予定」にすると、ここに表示されます。移動・宿泊の計画も一緒に共有されます。</p>
+          <section style="flex:none;padding:22px 16px;border-radius:18px;text-align:center;background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1)">
+            <div style="font-size:12.5px;font-weight:800;color:#ffe9ac">{{ commEmptyTitle }}</div>
+            <p style="margin:8px 0 0;font-size:10.5px;line-height:1.8;color:rgba(255,255,255,.55)">参戦帳で「参戦予定」にすると、ここに表示されます。移動・宿泊の計画も一緒に共有されます。</p>
           </section>
         </sc-if>
         <sc-for list="{{ commMatches }}" as="c" hint-placeholder-count="2">
-          <section style="flex:none;position:relative;border-radius:6px;overflow:hidden;background:linear-gradient(180deg,#0e1830 0%,#070b16 100%);border:1px solid rgba(214,174,82,.5);box-shadow:inset 0 0 0 3px #080d19,inset 0 0 0 4px rgba(214,174,82,.2),0 8px 22px -10px rgba(0,0,0,.8)">
-            <div style="position:relative;overflow:hidden;padding:13px 16px 12px;background:{{ c.rowBg }};border-bottom:1px solid rgba(214,174,82,.32)">
-              <span class="vg-cm-sweep"></span>
-              <div style="position:relative;display:flex;align-items:center;gap:14px">
-                <div style="flex:none;text-align:center">
-                  <div class="vg-ttl" style="font-family:'Yuji Syuku',serif;font-size:27px;line-height:1">{{ c.md }}</div>
-                  <div style="margin-top:5px;font-size:9px;letter-spacing:.16em;color:rgba(255,255,255,.62)">{{ c.dowko }}</div>
-                </div>
-                <div style="flex:1;min-width:0">
-                  <div style="font-size:16px;font-weight:700;letter-spacing:.08em;color:#fff;font-family:'Hiragino Mincho ProN','Yu Mincho','Shippori Mincho',serif">{{ c.opp }}</div>
-                  <div style="margin-top:4px;font-size:9px;letter-spacing:.26em;color:{{ c.haC }}">{{ c.ha }}<span style="letter-spacing:.06em;color:rgba(255,255,255,.55)">　{{ c.venue }}</span></div>
-                </div>
-                <div style="flex:none;text-align:right">
-                  <div style="font-size:8.5px;letter-spacing:.3em;color:rgba(240,213,140,.75)">{{ c.countLbl }}</div>
-                  <div style="margin-top:2px;font-family:'Yuji Syuku',serif;font-size:24px;line-height:1;color:#f6d066">{{ c.countNum }}<span style="margin-left:2px;font-size:10px;color:rgba(240,213,140,.8)">{{ c.countUnit }}</span></div>
-                </div>
+          <section style="flex:none;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,rgba(9,14,26,.82),rgba(5,8,15,.9));border:1px solid {{ c.rowBd }}">
+            <div style="padding:10px 12px;display:flex;align-items:center;gap:10px;background:{{ c.rowBg }}">
+              <div style="flex:none;text-align:center;min-width:44px">
+                <div style="font-size:15px;font-weight:800;color:{{ c.dcol }};line-height:1.1">{{ c.md }}</div>
+                <div style="margin-top:2px;font-size:9px;color:rgba(255,255,255,.7)">{{ c.dowko }}</div>
               </div>
+              <div style="flex:1;min-width:0">
+                <div style="font-size:13.5px;font-weight:800;color:#fff;letter-spacing:.02em">{{ c.opp }}<span style="margin-left:7px;font-size:9px;font-weight:800;color:{{ c.haC }}">{{ c.ha }}</span></div>
+                <div style="margin-top:2px;font-size:9.5px;color:rgba(255,255,255,.62);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.venue }}</div>
+              </div>
+              <div style="flex:none;text-align:right;font-size:10px;color:#ffe9ac;font-weight:800">{{ c.count }}</div>
             </div>
-            <div style="padding:6px 16px 14px">
+            <div style="padding:4px 12px 11px">
               <sc-for list="{{ c.days }}" as="d" hint-placeholder-count="2">
-                <div style="position:relative;padding:10px 0 2px 24px">
-                  <span class="vg-cm-line" style="position:absolute;left:5px;top:0;bottom:0;width:1px"></span>
-                  <span class="{{ d.dotCls }}" style="position:absolute;left:0;top:15px;width:11px;height:11px;transform:rotate(45deg);background:{{ d.dotBg }};border:1px solid {{ d.dotBd }}"></span>
-                  <div style="display:flex;align-items:baseline;gap:9px">
-                    <span style="font-size:14px;font-weight:700;letter-spacing:.08em;color:#f0d58c;font-family:'Hiragino Mincho ProN','Yu Mincho','Shippori Mincho',serif">{{ d.date }}</span>
-                    <span style="font-size:9.5px;letter-spacing:.3em;color:{{ d.relFg }}">{{ d.rel }}</span>
+                <div style="margin-top:9px">
+                  <div style="display:flex;align-items:center;gap:7px">
+                    <span style="font-size:11.5px;font-weight:800;color:#ffe9ac">{{ d.date }}</span>
+                    <span style="padding:1px 7px;border-radius:999px;font-size:9px;font-weight:800;background:{{ d.relBg }};color:{{ d.relFg }}">{{ d.rel }}</span>
                   </div>
                   <sc-for list="{{ d.lines }}" as="l" hint-placeholder-count="2">
-                    <div style="margin-top:8px;padding-top:8px;border-top:1px dotted rgba(214,174,82,.22)">
-                      <div style="font-size:11.5px;font-weight:700;letter-spacing:.1em;color:#e8c872;font-family:'Hiragino Mincho ProN','Yu Mincho','Shippori Mincho',serif">{{ l.names }}</div>
-                      <div style="margin-top:3px;font-size:12px;line-height:1.65;letter-spacing:.03em;color:{{ l.fg }}">{{ l.text }}</div>
+                    <div style="margin-top:5px;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.055);border-left:2px solid {{ l.bar }};font-size:11px;line-height:1.55;color:rgba(255,255,255,.9)">
+                      <span style="font-weight:800;color:#ffe9ac">{{ l.names }}</span><span style="color:rgba(255,255,255,.5)">：</span><span style="color:{{ l.fg }}">{{ l.text }}</span>
                     </div>
                   </sc-for>
                 </div>
               </sc-for>
               <sc-if value="{{ c.hasMaybe }}" hint-placeholder-val="{{ false }}">
-                <div style="margin-top:12px;padding-top:9px;border-top:1px solid rgba(214,174,82,.16);font-size:10px;letter-spacing:.12em;color:rgba(255,255,255,.5)">検討中　{{ c.maybe }}</div>
+                <div style="margin-top:9px;font-size:10px;color:rgba(255,255,255,.5)">検討中：{{ c.maybe }}</div>
               </sc-if>
             </div>
           </section>
         </sc-for>
-        <p style="margin:4px 0 8px;padding:10px 14px;border-radius:6px;background:rgba(5,8,15,.66);border:1px solid rgba(214,174,82,.18);font-size:9.5px;line-height:1.8;letter-spacing:.04em;color:rgba(255,255,255,.58);text-align:center">各自の参戦帳の「参戦状況」と「移動・宿泊の計画」から自動でまとめています。<br>計画のメモも共有されるので、人に見せたくないことは書かないでください。</p>
+        <p style="margin:2px 0 8px;padding:9px 12px;border-radius:12px;background:rgba(5,8,15,.62);font-size:9.5px;line-height:1.7;color:rgba(255,255,255,.58);text-align:center">各自の参戦帳の「参戦状況」と「移動・宿泊の計画」から自動でまとめています。<br>計画のメモも共有されるので、人に見せたくないことは書かないでください。</p>
       </sc-if>
     </sc-if>
 
@@ -7411,7 +7393,8 @@ class Component extends DCLogic {
       commReload: function(){ self.haptic(8); self.loadShared(true); },
       commFilterBtns: [{k:"up",lbl:"これから"},{k:"past",lbl:"過去の試合"}].map(function(v){
         var sel=st.commFilter===v.k;
-        return {lbl:v.lbl, fg: sel?"#f6d066":"rgba(255,255,255,.5)", ul: sel?"#d6ae52":"transparent",
+        return {lbl:v.lbl, bg: sel?"rgba(240,198,74,.20)":"rgba(255,255,255,.06)", fg: sel?"#ffdf8a":"rgba(255,255,255,.66)",
+          bd: sel?"rgba(240,198,74,.4)":"rgba(255,255,255,.1)",
           onTap:function(){ self.haptic(8); self.setState({commFilter:v.k}); }};
       }),
       commLoading: !!user && !sh && !st.sharedErr,
@@ -7473,18 +7456,19 @@ class Component extends DCLogic {
         });
         var rel=pd.rel, isDay=(o===0);
         return {date:pd.date, rel:rel,
-          relFg: isDay?"#f6d066":"rgba(255,255,255,.55)",
-          dotCls: isDay?"vg-cm-dot":"", dotBg: isDay?"#f0c64a":"#0b1224", dotBd: isDay?"#fff1bf":"#8ab6f6",
+          relBg: isDay?"rgba(240,198,74,.22)":"rgba(255,255,255,.08)", relFg: isDay?"#ffdf8a":"rgba(255,255,255,.7)",
           lines: order.map(function(k){ var g=groups[k];
-            return {names:g.names.join("、"), text:g.text, fg:g.dim?"rgba(255,255,255,.4)":"rgba(255,255,255,.92)"}; })};
+            return {names:g.names.join("、"), text:g.text, fg:g.dim?"rgba(255,255,255,.4)":"rgba(255,255,255,.9)",
+              bar: g.dim?"rgba(255,255,255,.18)":(isDay?"#f0c64a":"#8ab6f6")}; })};
       }).filter(function(d){ return d.lines.length; });
       var dow0=String(m.dow).split("・")[0];
       var dcol=(dow0==="日"||String(m.dow).indexOf("祝")>=0)?"#ff9d92":(dow0==="土"?"#a3c6ff":"rgba(255,255,255,.92)");
       list.push({k:m._k, c:{id:mid, md:m.date, dowko:dow0+" "+(m.ko||""), dcol:dcol,
         opp:m.opp, ha:m.home?"HOME":"AWAY", haC:m.home?"#f0c64a":"#a8c8f0",
         venue:m.venue||"",
-        rowBg: m.home?"linear-gradient(100deg,rgba(214,174,82,.22),rgba(214,174,82,.05))":"linear-gradient(100deg,rgba(110,160,230,.22),rgba(110,160,230,.05))",
-        countLbl: going.length?"参戦":"検討中のみ", countNum: going.length?String(going.length):"", countUnit: going.length?"人":"",
+        rowBg: m.home?"linear-gradient(180deg,rgba(240,198,74,.28),rgba(240,198,74,.12))":"linear-gradient(180deg,rgba(138,182,246,.28),rgba(138,182,246,.12))",
+        rowBd: m.home?"rgba(240,198,74,.42)":"rgba(138,182,246,.42)",
+        count: going.length?("参戦 "+going.length+"人"):"検討中のみ",
         days:days, hasMaybe:maybe.length>0,
         maybe:maybe.map(function(e){ return e.me?e.name+"（あなた）":e.name; }).join("、")}});
     });
