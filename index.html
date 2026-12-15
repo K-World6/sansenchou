@@ -2263,11 +2263,6 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
    ・シーズン単位の Last-Write-Wins ＋ 試合単位マージ */
 (function(){
   var SUPABASE_URL  = "https://vcccdzojztczostxmiay.supabase.co";
-  function passwordResetRedirect(){
-    return /^https?:$/.test(location.protocol)
-      ? location.origin + location.pathname
-      : "https://k-world6.github.io/sansenchou/";
-  }
   var SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjY2Nkem9qenRjem9zdHhtaWF5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQwMzUwNjAsImV4cCI6MjA5OTYxMTA2MH0.EQt2u27awFqxLqXhTqv16xBnEFbE2ICWk6L3Th4xcWI";
 
   var sb = null, user = null, cfg = null, ready = null;
@@ -2313,7 +2308,6 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
         auth: { detectSessionInUrl: false, flowType: "implicit" }
       });
        sb.auth.onAuthStateChange(function(_e, session){
-         if(_e === "PASSWORD_RECOVERY" && cfg && cfg.onRecovery) cfg.onRecovery();
          user = session ? session.user : null;
          afterAuth();
       });
@@ -2450,16 +2444,6 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     pushTimer = setTimeout(function(){ reconcile().catch(function(){}); }, 1500);
   }
 
-  function signUp(email, pass){
-    if(!sb) return Promise.resolve({error:"同期機能を読み込めませんでした"});
-    return sb.auth.signUp({email:email, password:pass})
-      .then(function(r){ return { error: r.error ? (r.error.message||"unknown") : null }; });
-  }
-  function signIn(email, pass){
-    if(!sb) return Promise.resolve({error:"同期機能を読み込めませんでした"});
-    return sb.auth.signInWithPassword({email:email, password:pass})
-      .then(function(r){ return { error: r.error ? (r.error.message||"unknown") : null }; });
-  }
   /* LINEログイン（LIFF）。LINEのIDトークンをEdge Function「line-auth」で検証し、Supabaseのログインにつなぐ。
      link=true のときは、いまログイン中のアカウントにLINEを連携するだけ */
   var LIFF_ID = "2013203477-Yl8BsNL2";   /* LINE DevelopersのLIFF ID（LINEログイン用） */
@@ -2494,16 +2478,6 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
         return false;
       });
     }).catch(function(){ return true; });   /* 通信できないときは、今のログインのままにする */
-  }
-  function sendReset(email){
-    if(!sb) return Promise.resolve("同期機能を読み込めませんでした");
-    return sb.auth.resetPasswordForEmail(email, { redirectTo: passwordResetRedirect() })
-      .then(function(r){ return r.error ? (r.error.message||"unknown") : null; })
-      .catch(function(e){ return (e && (e.message||e.name)) ? String(e.message||e.name) : "unknown"; });
-  }
-  function updatePassword(pass){
-    if(!sb) return Promise.resolve("ログインしていません");
-    return sb.auth.updateUser({password:pass}).then(function(r){ return r.error ? (r.error.message||"unknown") : null; });
   }
   function signOut(){
     if(!sb) return Promise.resolve();
@@ -2652,7 +2626,6 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
   window.VGSync = {
     configure: configure, load: load,
     sync: function(){ return reconcile(); }, schedulePush: schedulePush,
-    signUp: signUp, signIn: signIn, sendReset: sendReset, updatePassword: updatePassword,
     liffId: LIFF_ID, signInWithLine: callLine, validateSession: validateSession,
     signOut: signOut, deleteAccount: deleteAccount,
     fetchCommunity: fetchCommunity,
@@ -5123,31 +5096,6 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
             <p style="margin:0;padding-top:10px;border-top:1px solid rgba(203,156,66,.24);font-size:10.5px;line-height:1.7;color:#8d97a8">続けることで、<a href="#" sc-camel-on-click="{{ openTerms }}" style="color:#e1bf70;text-decoration:underline;text-underline-offset:2px">利用規約</a>に同意したものとみなします。</p>
           </sc-if>
 
-          <sc-if value="{{ gateHasForm }}" hint-placeholder-val="{{ false }}">
-            <div style="animation:panelIn .32s cubic-bezier(.32,.72,0,1) both">
-              <sc-for list="{{ gateFields }}" as="f" hint-placeholder-count="2">
-                <input value="{{ f.value }}" sc-camel-on-change="{{ f.onInput }}" type="{{ f.type }}" placeholder="{{ f.ph }}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="{{ f.ac }}" inputmode="{{ f.im }}" enterkeyhint="go" sc-camel-on-key-down="{{ onGateKey }}" style="width:100%;background:#0c1424;color:#e6ddc4;border:1px solid rgba(240,198,74,.34);border-radius:8px;padding:13px 14px;font-size:16px;font-family:inherit;letter-spacing:.02em;margin-bottom:12px;outline:none" style-focus="border-color:rgba(240,198,74,.7)">
-              </sc-for>
-              <button sc-camel-on-click="{{ gateSubmit }}" style="width:100%;position:relative;padding:14px 12px;border-radius:6px;font-weight:800;letter-spacing:.1em;font-size:14.5px;font-family:inherit;cursor:pointer;overflow:hidden;background:linear-gradient(180deg,#e6c574,#c39c3c);color:#181101;border:1px solid #8a6612;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 0 -1px 0 rgba(110,78,10,.45),0 4px 14px rgba(0,0,0,.4);text-shadow:0 1px 0 rgba(255,255,255,.32);transition:transform .09s cubic-bezier(.32,.72,0,1)" style-active="transform:translateY(1px)">{{ gateCta }}</button>
-              <div style="margin-top:11px;min-height:17px;font-size:12px;font-weight:600;text-align:left;color:{{ gateMsgColor }};transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">{{ gateMsg }}</div>
-              <sc-if value="{{ gateIsLogin }}" hint-placeholder-val="{{ false }}">
-                <button sc-camel-on-click="{{ gateToForgot }}" style="display:block;margin:14px auto 0;background:none;border:0;color:#e1bf70;font-size:12px;font-family:inherit;letter-spacing:.04em;cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:8px">パスワードを忘れた方はこちら</button>
-              </sc-if>
-            </div>
-          </sc-if>
-
-          <sc-if value="{{ gateIsLocal }}" hint-placeholder-val="{{ false }}">
-            <div style="animation:panelIn .32s cubic-bezier(.32,.72,0,1) both">
-              <div style="font-size:11.5px;line-height:1.85;color:#e2a09a;text-align:left;background:rgba(192,87,79,.14);border:1px solid rgba(192,87,79,.5);border-radius:8px;padding:11px 13px;margin-bottom:20px">
-                <b>この端末だけで使う場合、記録はこの端末の中にのみ保存されます。</b><br>ブラウザのサイトデータを削除したり、機種変更をすると、<b>記録は失われ、復元できません。</b>あとからメール登録に切り替えれば、その時点の記録がクラウドへ保存されます。
-              </div>
-              <button sc-camel-on-click="{{ gateLocalGo }}" style="width:100%;position:relative;padding:14px 12px;border-radius:6px;font-weight:800;letter-spacing:.1em;font-size:14.5px;font-family:inherit;cursor:pointer;overflow:hidden;background:#131e33;color:#e2c877;border:1px solid rgba(240,198,74,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 14px rgba(0,0,0,.4);transition:transform .09s cubic-bezier(.32,.72,0,1)" style-active="transform:translateY(1px)">理解した上で、この端末だけで使う</button>
-            </div>
-          </sc-if>
-
-          <sc-if value="{{ gateCanBack }}" hint-placeholder-val="{{ false }}">
-            <button sc-camel-on-click="{{ gateBack }}" style="width:100%;margin-top:16px;background:none;border:0;color:#8d97a8;font-size:12px;font-family:inherit;letter-spacing:.06em;cursor:pointer;padding:12px 8px">← 戻る</button>
-          </sc-if>
         </div>
       </div>
     </div>
@@ -5495,16 +5443,10 @@ class Component extends DCLogic {
     this._syncWired = true;
     VGSync.configure({
       seasons: this.SEASONS,
-      onRecovery: function(){
-        self._recovering = true;
-        self.setState({gate:"reset", gateMsg:""});
-      },
       onAuth: function(u){
         self.setState({user:u, syncAt:VGSync.lastSync()});
         if(u){
           self.lsSet("vegalta-mode","cloud");
-          /* 再設定の途中なら、入力画面のままにしておく */
-          if(self._recovering){ self.setState({gate:"reset"}); return; }
           /* 応答が返らないことがあるので、ログインが通った時点で画面を進める */
           if(self.state.gate) self.setState({gate:null, gateBusy:false, gateMsg:"", gatePass:""});
         }
@@ -5582,26 +5524,7 @@ class Component extends DCLogic {
     this.runCount(1800);
     this.paintMaps();
     this.probeCrests();
-    var hash = String(location.hash||"") + String(location.search||"");
-    /* 再設定リンクは形が2通りある。どちらでも受け取る
-       ・#access_token=…&type=recovery
-       ・?code=…（新しい方式） */
-    var recovering = /type=recovery/.test(hash) || /[?&#]code=/.test(hash);
-    if(recovering){
-      this._recovering = true;
-      this.setState({gate:"reset", gateMsg:""});
-      /* URLの掃除は、同期プログラムが ?code= / #access_token を読み終えてから行う。
-         先に消すと exchangeCodeForSession が走れず、再設定が必ず失敗する */
-      var cleanUrl=function(){
-        try{
-          if(window.history && history.replaceState){
-            history.replaceState(null, "", location.pathname);
-          }
-        }catch(e){}
-      };
-      var pr=this.initSync();
-      if(pr && pr.then) pr.then(cleanUrl, function(){});
-    } else if((this.ls("vegalta-mode")==="cloud" || (this.ls("vegalta-mode")!=="local" && this.hasCloudSession())) && !this.props.demoFill){
+    if((this.ls("vegalta-mode")==="cloud" || this.hasCloudSession()) && !this.props.demoFill){
       var p=this.initSync(); if(p && p.catch) p.catch(function(){});
     }
   }
@@ -8902,25 +8825,7 @@ class Component extends DCLogic {
     /* ゲート */
     var g = this.state.gate;
     var inLineUA = /Line\//i.test(navigator.userAgent||"");
-    var gateLead = g==="pick" ? "LINEでログインして使います。記録はクラウドに保存され、別の端末でも同じ記録を見られます。"
-      : g==="reg" ? "新しくアカウントを作ります。メールアドレスとパスワードを決めてください。"
-      : g==="login" ? "登録済みのアカウントでログインします。"
-      : g==="forgot" ? "パスワードの再設定。登録したメールアドレスに、再設定用のリンクを送ります。"
-      : g==="reset" ? "新しいパスワードを設定してください（8文字以上）。"
-      : "この端末だけで使う場合の注意点をご確認ください。";
-    var gateFields = [];
-    if(g==="reg" || g==="login"){
-      gateFields = [
-        {type:"email", ac:"username", im:"email", ph:"メールアドレス", value:this.state.gateEmail, onInput:function(ev){ self.setState({gateEmail:ev.target.value}); }},
-        {type:"password", ac:(g==="reg"?"new-password":"current-password"), im:"text",
-         ph: g==="reg" ? "パスワード（8文字以上）" : "パスワード", value:this.state.gatePass, onInput:function(ev){ self.setState({gatePass:ev.target.value}); }}
-      ];
-    } else if(g==="forgot"){
-      gateFields = [{type:"email", ac:"username", im:"email", ph:"メールアドレス", value:this.state.gateEmail, onInput:function(ev){ self.setState({gateEmail:ev.target.value}); }}];
-    } else if(g==="reset"){
-      gateFields = [{type:"password", ac:"new-password", im:"text", ph:"新しいパスワード（8文字以上）", value:this.state.gatePass, onInput:function(ev){ self.setState({gatePass:ev.target.value}); }}];
-    }
-
+    var gateLead = "LINEでログインして使います。記録はクラウドに保存され、別の端末でも同じ記録を見られます。";
     var desktopLayout = window.innerWidth >= 700;
     var visibleTabs = this.TABS.filter(function(t){ return !(desktopLayout && t.id === "wall"); });
     var tabs = visibleTabs.map(function(t,i){
@@ -9109,25 +9014,12 @@ class Component extends DCLogic {
       toast: this.state.toast,
       gateOpen: !!g,
       gateIsPick: g==="pick",
-      gateIsLocal: g==="local",
-      gateIsLogin: g==="login",
       crestBg: "url('" + (this.props.crestSrc || "img/crest.png") + "')",
       headerBg: "linear-gradient(180deg,rgba(14,13,10,.72),rgba(14,13,10,.82)),url('" + (this.props.headerBg || "img/header.jpeg") + "')",
       gateBg: "radial-gradient(125% 85% at 50% 34%,rgba(27,49,87,.82) 0%,rgba(18,33,61,.91) 44%,rgba(10,21,39,.975) 100%),url('" + (this.props.gateBg || "img/sched-bg.jpeg") + "')",
-      gateToForgot: function(){ self.haptic(8); self.setState({gate:"forgot", gateMsg:""}); },
-      gateHasForm: g==="reg"||g==="login"||g==="forgot"||g==="reset",
-      gateCanBack: g && g!=="pick",
       gateLead: gateLead,
-      gateFields: gateFields,
-      gateCta: this.state.gateBusy ? "通信中…" : (g==="reg" ? "この内容で登録する" : (g==="login" ? "ログイン" : (g==="reset" ? "パスワードを更新する" : "再設定リンクを送る"))),
       gateMsg: this.state.gateMsg,
       gateMsgColor: this.state.gateMsgOk ? "#6fd39b" : "#e8897f",
-      onGateKey: function(ev){
-        if(ev.key!=="Enter") return;
-        ev.preventDefault();
-        if(ev.target && ev.target.blur) ev.target.blur();
-        if(self._gateSubmit) self._gateSubmit();
-      },
       onDoneKey: function(ev){
         if(ev.key!=="Enter") return;
         ev.preventDefault();
@@ -9167,72 +9059,7 @@ class Component extends DCLogic {
       },
       acctLineOn: !!(this.state.user && window.VGSync && window.VGSync.liffId && !/@line\.invalid$/.test(this.state.user.email||"")),
       acctLine: function(){ self.haptic(12); self.lineAuth(true); },
-      gateToReg: function(){ self.haptic(8); self.setState({gate:"reg", gateMsg:""}); },
-      gateToLogin: function(){ self.haptic(8); self.setState({gate:"login", gateMsg:""}); },
-      gateToLocal: function(){ self.haptic(8); self.setState({gate:"local", gateMsg:""}); },
-      gateBack: function(){ self.haptic(6); self.setState({gate: self.state.gate==="forgot" ? "login" : "pick", gateMsg:""}); },
-      gateLocalGo: function(){
-        self.haptic(14);
-        self.lsSet("vegalta-mode","local");
-        self.setState({gate:null});
-      },
       gateBusy: !!this.state.gateBusy,
-      gateSubmit: self._gateSubmit = function(){
-        self.haptic(10);
-        var em = self.state.gateEmail.trim(), pw = self.state.gatePass, mode = self.state.gate;
-        if(mode==="reset"){
-          if(pw.length<8){ self.setState({gateMsg:"パスワードは8文字以上にしてください。", gateMsgOk:false}); return; }
-          self.setState({gateBusy:true, gateMsg:"更新中…", gateMsgOk:true});
-          var pr = self.initSync() || Promise.reject(new Error("no-sync"));
-          pr.then(function(){ return VGSync.updatePassword(pw); }).then(function(err){
-            if(err) throw new Error(err);
-            try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
-            self.lsSet("vegalta-mode","cloud");
-            self._recovering = false;   /* 再設定を終えたので通常の状態に戻す */
-            self.setState({gate:null, gateBusy:false, gateMsg:"", gatePass:""});
-            self.toast("パスワードを更新しました");
-          }).catch(function(e){ self.setState({gateBusy:false, gateMsg:"更新に失敗しました："+String(e.message||e), gateMsgOk:false}); });
-          return;
-        }
-        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ self.setState({gateMsg:"メールアドレスの形式が正しくないようです。", gateMsgOk:false}); return; }
-        if(mode!=="forgot" && pw.length<8){ self.setState({gateMsg:"パスワードは8文字以上にしてください。", gateMsgOk:false}); return; }
-        self.setState({gateBusy:true, gateMsg:(mode==="reg"?"登録中…":mode==="login"?"ログイン中…":"送信中…"), gateMsgOk:true});
-        var p = self.initSync() || Promise.reject(new Error("no-sync"));
-        p.then(function(){
-          if(mode==="forgot") return VGSync.sendReset(em).then(function(err){
-            if(err) throw new Error(err);
-            self.setState({gateBusy:false, gateMsg:"再設定リンクを送信しました。メールをご確認ください。", gateMsgOk:true});
-          });
-          var call = (mode==="reg") ? VGSync.signUp(em,pw) : VGSync.signIn(em,pw);
-          var guard = new Promise(function(res){
-            setTimeout(function(){ res({error:"__slow__"}); }, 12000);
-          });
-          return Promise.race([call, guard]).then(function(r){
-            if(r && r.error === "__slow__"){
-              /* すでに通っていれば進む。まだなら操作できる状態に戻す */
-              if(self.state.user){
-                self.lsSet("vegalta-mode","cloud");
-                self.setState({gate:null, gateBusy:false, gateMsg:"", gatePass:""});
-                return;
-              }
-              self.setState({gateBusy:false, gateMsg:"応答がありません。もう一度お試しください。", gateMsgOk:false});
-              return;
-            }
-            if(r.error) throw new Error(r.error);
-            self.lsSet("vegalta-mode","cloud");
-            self.setState({gate:null, gateBusy:false, gateMsg:"", gatePass:""});
-          });
-        }).catch(function(e){
-          var msg = String((e && e.message) || e);
-          if(/module script|Importing a module|dynamically imported|imported module script/i.test(msg))
-            msg = "同期プログラムを読み込めませんでした。通信環境の良い場所で、もう一度お試しください。";
-          else if(/timeout|Failed to fetch|NetworkError|no-sync/i.test(msg)) msg = "通信に失敗しました。電波状況をご確認のうえ、もう一度お試しください。";
-          else if(/Invalid login credentials/i.test(msg)) msg = "メールアドレスまたはパスワードが違うようです。";
-          else if(/already registered|User already/i.test(msg)) msg = "このメールアドレスはすでに登録されています。ログインをお試しください。";
-          else if(/error sending|^\{\}$/i.test(msg)) msg = "メールの送信サーバーでエラーが発生しました。しばらくしてからお試しください。";
-          self.setState({gateBusy:false, gateMsg:msg, gateMsgOk:false});
-        });
-      }
     };
     Object.assign(out, this.dashVals(), this.costVals(), this.calVals(), this.mapVals(), this.wallVals(), this.commVals());
     return out;
