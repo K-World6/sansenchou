@@ -2460,6 +2460,28 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     return sb.auth.signInWithPassword({email:email, password:pass})
       .then(function(r){ return { error: r.error ? (r.error.message||"unknown") : null }; });
   }
+  /* LINEログイン（LIFF）。LINEのIDトークンをEdge Function「line-auth」で検証し、Supabaseのログインにつなぐ。
+     link=true のときは、いまログイン中のアカウントにLINEを連携するだけ */
+  var LIFF_ID = "";   /* ← LINE DevelopersのLIFF IDを入れるとLINEログインが有効になる */
+  function callLine(idToken, link){
+    if(!sb) return Promise.resolve({error:"同期機能を読み込めませんでした"});
+    return sb.auth.getSession().then(function(r){
+      var jwt = (link && r && r.data && r.data.session) ? r.data.session.access_token : null;
+      return fetch(SUPABASE_URL + "/functions/v1/line-auth", {
+        method:"POST",
+        headers:{"Content-Type":"application/json", "apikey":SUPABASE_ANON, "Authorization":"Bearer "+SUPABASE_ANON},
+        body: JSON.stringify({idToken:idToken, linkJwt:jwt})
+      });
+    }).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(j){ return {ok:res.ok, j:j}; });
+    }).then(function(x){
+      if(!x.ok) return {error:(x.j && x.j.error) || "LINEログインに失敗しました"};
+      if(x.j.linked) return {error:null, linked:true};
+      if(!x.j.token_hash) return {error:"LINEログインに失敗しました"};
+      return sb.auth.verifyOtp({token_hash:x.j.token_hash, type:"magiclink"})
+        .then(function(r){ return {error: r.error ? (r.error.message||"unknown") : null}; });
+    }).catch(function(e){ return {error:String((e && e.message) || e)}; });
+  }
   function sendReset(email){
     if(!sb) return Promise.resolve("同期機能を読み込めませんでした");
     return sb.auth.resetPasswordForEmail(email, { redirectTo: passwordResetRedirect() })
@@ -2618,6 +2640,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     configure: configure, load: load,
     sync: function(){ return reconcile(); }, schedulePush: schedulePush,
     signUp: signUp, signIn: signIn, sendReset: sendReset, updatePassword: updatePassword,
+    liffId: LIFF_ID, signInWithLine: callLine,
     signOut: signOut, deleteAccount: deleteAccount,
     fetchCommunity: fetchCommunity,
     createGroup: createGroup, joinGroup: joinGroup, myGroups: myGroups,
@@ -4884,6 +4907,9 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
               </div>
               <div style="display:flex;flex-direction:column;gap:8px;margin-top:9px">
                 <button sc-camel-on-click="{{ acctSyncNow }}" style="width:100%;height:52px;border-radius:15px;border:1px solid rgba(240,198,74,.4);background:linear-gradient(180deg,rgba(240,198,74,.26),rgba(240,198,74,.1));color:#ffeaa8;font-size:15px;font-weight:800;letter-spacing:.02em;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.975);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ acctSyncLabel }}</button>
+                <sc-if value="{{ acctLineOn }}" hint-placeholder-val="{{ false }}">
+                  <button sc-camel-on-click="{{ acctLine }}" style="width:100%;height:42px;border-radius:13px;border:1px solid rgba(6,199,85,.55);background:rgba(6,199,85,.16);color:#d8ffe8;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer">LINEアカウントと連携する</button>
+                </sc-if>
                 <button sc-camel-on-click="{{ acctLogout }}" style="width:100%;height:42px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:rgba(255,255,255,.88);font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.955);transition:transform .09s cubic-bezier(.32,.72,0,1)">ログアウト</button>
               </div>
               <button sc-camel-on-click="{{ acctDelete }}" style="height:30px;margin:14px auto 0;padding:0 12px;display:block;border-radius:9px;border:1px solid rgba(192,87,79,.32);background:transparent;color:rgba(210,140,134,.82);font-size:10.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">アカウントと全記録を削除</button>
@@ -5080,6 +5106,9 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
 
           <sc-if value="{{ gateIsPick }}" hint-placeholder-val="{{ true }}">
             <div style="display:flex;flex-direction:column;gap:9px;margin-bottom:12px">
+              <sc-if value="{{ gateLineOn }}" hint-placeholder-val="{{ false }}">
+                <button sc-camel-on-click="{{ gateLine }}" style="width:100%;padding:14px 12px;border-radius:6px;border:0;font-weight:800;letter-spacing:.08em;font-size:14.5px;font-family:inherit;cursor:pointer;background:#06c755;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)">LINEでログイン</button>
+              </sc-if>
               <button sc-camel-on-click="{{ gateToReg }}" style="width:100%;position:relative;padding:14px 12px;border-radius:6px;font-weight:800;letter-spacing:.1em;font-size:14.5px;font-family:inherit;cursor:pointer;overflow:hidden;background:linear-gradient(180deg,#e6c574,#c39c3c);color:#181101;border:1px solid #8a6612;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 0 -1px 0 rgba(110,78,10,.45),0 4px 14px rgba(0,0,0,.4);text-shadow:0 1px 0 rgba(255,255,255,.32);transition:transform .09s cubic-bezier(.32,.72,0,1);animation:gbIn .5s cubic-bezier(.22,.9,.3,1) both .28s" style-active="transform:translateY(1px)">はじめて使う（新規登録）</button>
               <button sc-camel-on-click="{{ gateToLogin }}" style="width:100%;position:relative;padding:14px 12px;border-radius:6px;font-weight:800;letter-spacing:.1em;font-size:14.5px;font-family:inherit;cursor:pointer;overflow:hidden;background:#131e33;color:#e2c877;border:1px solid rgba(240,198,74,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 14px rgba(0,0,0,.4);transition:transform .09s cubic-bezier(.32,.72,0,1);animation:gbIn .5s cubic-bezier(.22,.9,.3,1) both .36s" style-active="transform:translateY(1px)">登録済み（ログイン）</button>
               <button sc-camel-on-click="{{ gateToLocal }}" style="width:100%;position:relative;padding:14px 12px;border-radius:6px;font-weight:800;letter-spacing:.1em;font-size:14.5px;font-family:inherit;cursor:pointer;overflow:hidden;background:#131e33;color:#e2c877;border:1px solid rgba(240,198,74,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 14px rgba(0,0,0,.4);transition:transform .09s cubic-bezier(.32,.72,0,1);animation:gbIn .5s cubic-bezier(.22,.9,.3,1) both .44s" style-active="transform:translateY(1px)">この端末だけで使う</button>
@@ -5392,6 +5421,36 @@ class Component extends DCLogic {
   }
 
   /* ── クラウド同期の配線 ── */
+  /* LINEログイン（LIFF）。link=true は、ログイン中のアカウントにLINEを連携する */
+  lineAuth(link){
+    var self=this, id=(window.VGSync && window.VGSync.liffId) || "";
+    if(!id){ this.toast("LINEログインはまだ準備中です"); return; }
+    self.setState({gateBusy:true, gateMsg:"LINEに接続中…", gateMsgOk:true});
+    var load = window.liff ? Promise.resolve() : new Promise(function(res,rej){
+      var sc=document.createElement("script"); sc.src="https://static.line-scdn.net/liff/edge/2/sdk.js";
+      sc.onload=res; sc.onerror=function(){ rej(new Error("LINEに接続できませんでした")); };
+      document.head.appendChild(sc);
+    });
+    load.then(function(){ return window.liff.init({liffId:id}); }).then(function(){
+      if(!window.liff.isLoggedIn()){
+        try{ localStorage.setItem("vegalta-line-pending", link?"link":"login"); }catch(e){}
+        window.liff.login({redirectUri: location.href.split("#")[0]});
+        return;
+      }
+      try{ localStorage.removeItem("vegalta-line-pending"); }catch(e){}
+      var tok=window.liff.getIDToken();
+      var p=self.initSync() || Promise.reject(new Error("no-sync"));
+      return p.then(function(){ return VGSync.signInWithLine(tok, !!link); }).then(function(r){
+        if(r.error) throw new Error(r.error);
+        if(r.linked){ self.setState({gateBusy:false, gateMsg:""}); self.toast("LINEを連携しました"); return; }
+        self.lsSet("vegalta-mode","cloud");
+        self.setState({gate:null, gateBusy:false, gateMsg:"", gatePass:""});
+      });
+    }).catch(function(e){
+      var msg="LINEログインに失敗しました："+String((e && e.message) || e);
+      self.setState({gate: self.state.gate || "pick", gateBusy:false, gateMsg:msg, gateMsgOk:false});
+    });
+  }
   initSync(){
     var self = this;
     if(!window.VGSync) return null;
@@ -5464,6 +5523,13 @@ class Component extends DCLogic {
   }
 
   componentDidMount(){
+    try{
+      var lp=localStorage.getItem("vegalta-line-pending"), md=localStorage.getItem("vegalta-mode");
+      var inLine=/Line\//i.test(navigator.userAgent||"");
+      if(window.VGSync && window.VGSync.liffId && (lp || (inLine && md!=="local" && md!=="cloud"))){
+        var selfL=this; setTimeout(function(){ selfL.lineAuth(lp==="link"); }, 300);
+      }
+    }catch(e){}
     var g0=this.loadGrp(), nk="";
     try{ nk=localStorage.getItem(this.NKEY())||""; }catch(e){}
     var inv=this.takeInvite();
@@ -8910,7 +8976,7 @@ class Component extends DCLogic {
       acctState: this.state.user ? "ログイン中です" : "ログインしていません",
       acctLoggedIn: !!this.state.user,
       acctLoggedOut: !this.state.user,
-      acctEmail: this.state.user ? (this.state.user.email||"") : "",
+      acctEmail: this.state.user ? (/@line\.invalid$/.test(this.state.user.email||"") ? "LINEアカウントでログイン中" : (this.state.user.email||"")) : "",
       acctSyncAt: (function(){
         if(self.state.syncState==="syncing") return "同期中…";
         var t=self.state.syncAt||0;
@@ -9052,6 +9118,10 @@ class Component extends DCLogic {
       },
       jumpTop: function(){ self.haptic(6); if(self.scrollRef.current) self.scrollRef.current.scrollTo({top:0, behavior:"smooth"}); },
       jumpBottom: function(){ self.haptic(6); var el=self.scrollRef.current; if(el) el.scrollTo({top:el.scrollHeight, behavior:"smooth"}); },
+      gateLineOn: !!(window.VGSync && window.VGSync.liffId),
+      gateLine: function(){ self.haptic(12); self.lineAuth(false); },
+      acctLineOn: !!(this.state.user && window.VGSync && window.VGSync.liffId && !/@line\.invalid$/.test(this.state.user.email||"")),
+      acctLine: function(){ self.haptic(12); self.lineAuth(true); },
       gateToReg: function(){ self.haptic(8); self.setState({gate:"reg", gateMsg:""}); },
       gateToLogin: function(){ self.haptic(8); self.setState({gate:"login", gateMsg:""}); },
       gateToLocal: function(){ self.haptic(8); self.setState({gate:"local", gateMsg:""}); },
