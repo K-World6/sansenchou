@@ -4035,31 +4035,41 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
               </div>
 
               <div style="margin-top:11px;padding-top:11px;border-top:1px dashed {{ row.rule }}">
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
-                  <div style="min-width:0">
-                    <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:{{ row.ink }};letter-spacing:.02em;transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">
-                      <svg sc-camel-view-box="0 0 24 24" width="12" height="12" fill="none" style="flex:none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"></circle><path d="M15.5 8.5l-2 5-5 2 2-5 5-2Z" fill="currentColor"></path></svg>移動手段
-                    </div>
-                    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px">
-                      <sc-for list="{{ row.tchips }}" as="c" hint-placeholder-count="9">
-                        <button sc-camel-on-click="{{ c.onTap }}" style="height:31px;padding:0 8px;border-radius:3px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;background:{{ c.bg }};color:{{ c.fg }};border:1px solid {{ c.bd }};transition:background .18s, transform .2s cubic-bezier(.32,.72,0,1);transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ c.q }}</button>
-                      </sc-for>
-                    </div>
-                    <input value="{{ row.tn }}" sc-camel-on-change="{{ row.onTn }}" placeholder="補足）新幹線 やまびこ など" sc-camel-on-key-down="{{ onDoneKey }}" autocapitalize="off" autocorrect="off" enterkeyhint="done" style="width:100%;height:31px;margin-top:8px;padding:0 2px;background:transparent;border:0;border-bottom:1px dotted {{ row.perf }};color:{{ row.ink }};font-size:16px;font-family:inherit;outline:none" style-focus="border-bottom-color:{{ row.ink }}">
-                  </div>
-
-                  <div style="min-width:0;padding-left:11px;border-left:1px dashed {{ row.rule }}">
-                    <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:{{ row.ink }};letter-spacing:.02em;transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">
-                      <svg sc-camel-view-box="0 0 24 24" width="12" height="12" fill="none" style="flex:none"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg>宿
-                    </div>
-                    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px">
-                      <sc-for list="{{ row.hchips }}" as="c" hint-placeholder-count="6">
-                        <button sc-camel-on-click="{{ c.onTap }}" style="height:31px;padding:0 8px;border-radius:3px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;background:{{ c.bg }};color:{{ c.fg }};border:1px solid {{ c.bd }};transition:background .18s, transform .2s cubic-bezier(.32,.72,0,1);transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ c.q }}</button>
-                      </sc-for>
-                    </div>
-                    <input value="{{ row.hn }}" sc-camel-on-change="{{ row.onHn }}" placeholder="補足）〇〇ホテル 前泊 など" sc-camel-on-key-down="{{ onDoneKey }}" autocapitalize="off" autocorrect="off" enterkeyhint="done" style="width:100%;height:31px;margin-top:8px;padding:0 2px;background:transparent;border:0;border-bottom:1px dotted {{ row.perf }};color:{{ row.ink }};font-size:16px;font-family:inherit;outline:none" style-focus="border-bottom-color:{{ row.ink }}">
-                  </div>
+                <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:{{ row.ink }};letter-spacing:.02em">
+                  <svg sc-camel-view-box="0 0 24 24" width="12" height="12" fill="none" style="flex:none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"></circle><path d="M15.5 8.5l-2 5-5 2 2-5 5-2Z" fill="currentColor"></path></svg>移動・宿泊の計画
                 </div>
+                <sc-if value="{{ row.noPlans }}" hint-placeholder-val="{{ true }}">
+                  <p style="margin:7px 0 0;font-size:10.5px;line-height:1.6;color:{{ row.inkFaint }}">日ごとに「移動」か「宿泊」を追加できます。前日移動や翌日の帰りも入れられます。</p>
+                </sc-if>
+                <sc-for list="{{ row.plans }}" as="pl" hint-placeholder-count="2">
+                  <div style="margin-top:8px;padding:9px 10px 10px;border-radius:9px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px {{ row.offBd }}">
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <span style="flex:none;display:flex;align-items:center;height:31px;border-radius:6px;border:1px solid {{ row.offBd }};overflow:hidden">
+                        <button sc-camel-on-click="{{ pl.onPrev }}" aria-label="前の日" style="width:26px;height:100%;border:0;background:transparent;color:{{ row.ink }};opacity:{{ pl.prevOp }};font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">‹</button>
+                        <span style="min-width:74px;text-align:center;line-height:1.05">
+                          <b style="display:block;font-size:11.5px;font-weight:800;color:{{ row.ink }};font-variant-numeric:tabular-nums">{{ pl.date }}</b>
+                          <span style="display:block;font-size:8.5px;font-weight:800;color:{{ pl.relC }};letter-spacing:.04em">{{ pl.rel }}</span>
+                        </span>
+                        <button sc-camel-on-click="{{ pl.onNext }}" aria-label="次の日" style="width:26px;height:100%;border:0;background:transparent;color:{{ row.ink }};opacity:{{ pl.nextOp }};font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">›</button>
+                      </span>
+                      <span style="flex:none;display:flex;height:31px;border-radius:6px;border:1px solid {{ row.offBd }};overflow:hidden">
+                        <button sc-camel-on-click="{{ pl.onMove }}" style="padding:0 10px;border:0;background:{{ pl.mvBg }};color:{{ pl.mvFg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">移動</button>
+                        <button sc-camel-on-click="{{ pl.onStay }}" style="padding:0 10px;border:0;border-left:1px solid {{ row.offBd }};background:{{ pl.stBg }};color:{{ pl.stFg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">宿泊</button>
+                      </span>
+                      <span style="flex:1"></span>
+                      <button sc-camel-on-click="{{ pl.onDel }}" aria-label="この計画を削除" style="flex:none;width:28px;height:28px;border-radius:50%;border:1px solid {{ row.offBd }};background:transparent;color:{{ row.inkSub }};font-size:14px;line-height:1;font-family:inherit;cursor:pointer;transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">×</button>
+                    </div>
+                    <sc-if value="{{ pl.isMove }}" hint-placeholder-val="{{ true }}">
+                      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">
+                        <sc-for list="{{ pl.chips }}" as="c" hint-placeholder-count="8">
+                          <button sc-camel-on-click="{{ c.onTap }}" style="height:31px;padding:0 8px;border-radius:3px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;background:{{ c.bg }};color:{{ c.fg }};border:1px solid {{ c.bd }};transition:background .18s, transform .2s cubic-bezier(.32,.72,0,1);transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ c.q }}</button>
+                        </sc-for>
+                      </div>
+                    </sc-if>
+                    <textarea value="{{ pl.note }}" sc-camel-on-change="{{ pl.onNote }}" placeholder="{{ pl.ph }}" rows="2" autocapitalize="off" autocorrect="off" style="display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:6px 2px;resize:none;background:transparent;border:0;border-bottom:1px dotted {{ row.perf }};color:{{ row.ink }};font-size:16px;line-height:1.45;font-family:inherit;outline:none" style-focus="border-bottom-color:{{ row.ink }}"></textarea>
+                  </div>
+                </sc-for>
+                <button sc-camel-on-click="{{ row.onAddPlan }}" style="width:100%;height:34px;margin-top:8px;border-radius:8px;border:1px dashed {{ row.offBd }};background:transparent;color:{{ row.ink }};font-size:11.5px;font-weight:800;letter-spacing:.04em;font-family:inherit;cursor:pointer;transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">＋ 計画を追加</button>
 
                 <div style="display:flex;align-items:center;gap:6px;margin-top:12px;padding-top:11px;border-top:1px dashed {{ row.rule }};font-size:11px;font-weight:800;color:{{ row.ink }};letter-spacing:.02em;transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">
                   <svg sc-camel-view-box="0 0 24 24" width="12" height="12" fill="none" style="flex:none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.5"></circle><path d="M12 7.5v9M9.5 10h3.2a1.6 1.6 0 0 1 0 3.2H9.8M9.5 13.2h3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg>かかった費用
@@ -4690,8 +4700,12 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
           <span style="font-size:12px;font-weight:800;color:#fff">{{ cd.stLabel }}</span>
         </div>
         <div style="margin-top:9px;display:flex;flex-direction:column;gap:4px;font-size:11px">
-          <div style="display:flex;gap:8px"><span style="flex:none;width:52px;font-weight:700;color:rgba(255,255,255,.5)">移動手段</span><span style="flex:1;min-width:0;font-weight:700;color:rgba(255,255,255,.86)">{{ cd.travel }}</span></div>
-          <div style="display:flex;gap:8px"><span style="flex:none;width:52px;font-weight:700;color:rgba(255,255,255,.5)">宿</span><span style="flex:1;min-width:0;font-weight:700;color:rgba(255,255,255,.86)">{{ cd.lodge }}</span></div>
+          <sc-if value="{{ cd.noPlans }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;gap:8px"><span style="flex:none;width:52px;font-weight:700;color:rgba(255,255,255,.5)">計画</span><span style="flex:1;min-width:0;font-weight:700;color:rgba(255,255,255,.86)">未入力</span></div>
+          </sc-if>
+          <sc-for list="{{ cd.plans }}" as="pl" hint-placeholder-count="2">
+            <div style="display:flex;gap:8px"><span style="flex:none;width:52px;font-weight:700;color:rgba(255,255,255,.5);line-height:1.35">{{ pl.when }}<br><small style="font-size:9.5px;color:rgba(255,255,255,.42)">{{ pl.rel }}</small></span><span style="flex:1;min-width:0;font-weight:700;color:rgba(255,255,255,.86);white-space:pre-wrap;word-break:break-word"><b style="display:inline-block;margin-right:5px;padding:0 4px;border-radius:3px;font-size:10px;background:{{ pl.kBg }};color:#0a1018">{{ pl.kind }}</b>{{ pl.body }}</span></div>
+          </sc-for>
         </div>
         <div style="display:flex;gap:7px;margin-top:13px">
           <button sc-camel-on-click="{{ calClose }}" style="flex:none;height:42px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:rgba(255,255,255,.86);font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1);transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .42s var(--pop)" style-active="transform:scale(.965);transition:transform .09s cubic-bezier(.32,.72,0,1)">閉じる</button>
@@ -5178,7 +5192,6 @@ class Component extends DCLogic {
     this.STATUS_GLYPH = {"◎":"済","○":"予","△":"検","×":"非"};
     this.STATUS_COLOR = {"◎":"#d0413a","○":"#2f6bb8","△":"#2f8f57","×":"#8a8a8f"};
     this.TRANSPORT_QUICK = ["車","新幹線","電車","バス","飛行機","自転車","タクシー","徒歩","未定"];
-    this.LODGING_QUICK = ["宿泊","車中泊","日帰り","24時間サウナ","朝まで飲む","未定"];
     this.HOLIDAYS = {
       2026:["1/1","1/12","2/11","2/23","3/20","4/29","5/3","5/4","5/5","5/6","7/20","8/11","9/21","9/22","9/23","10/12","11/3","11/23"],
       2027:["1/1","1/11","2/11","2/23","3/21","3/22","4/29","5/3","5/4","5/5","7/19","8/11","9/20","9/23","10/11","11/3","11/23"]
@@ -6656,6 +6669,48 @@ class Component extends DCLogic {
   }
   hexA(h,a){ var s=String(h).replace("#",""); var n=parseInt(s,16); return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")"; }
   tList(r){ return Array.isArray(r.t) ? r.t : (r.t ? [r.t] : []); }
+  /* 移動・宿泊の計画。r.plan = [{id, o:試合日からの日数, k:"move"|"stay", t:[移動手段], n:自由メモ}]
+     旧形式（r.t/r.tn/r.h/r.hn）しか無い記録は、表示時に試合当日の計画として読み替える */
+  planOf(r){
+    r=r||{};
+    if(Array.isArray(r.plan)) return r.plan;
+    var out=[], tl=this.tList(r).filter(function(q){ return q!=="未定"; });
+    if(tl.length || r.tn) out.push({id:"L1", o:0, k:"move", t:tl, n:r.tn||""});
+    var h=(r.h==="日帰り"||r.h==="未定") ? "" : (r.h||"");
+    if(h || r.hn) out.push({id:"L2", o:0, k:"stay", t:[], n:[h==="宿泊" ? "" : h, r.hn].filter(Boolean).join(" ")});
+    return out;
+  }
+  planSorted(r){
+    return this.planOf(r).map(function(p,i){ return {p:p,i:i}; })
+      .sort(function(a,b){ return (a.p.o-b.p.o) || (a.i-b.i); }).map(function(x){ return x.p; });
+  }
+  planDay(m,o){
+    var md=String(m.date||"").split("/");
+    var d=new Date(m.year||new Date().getFullYear(), parseInt(md[0],10)-1, parseInt(md[1],10)+o);
+    var rel={"-2":"前々日","-1":"前日","0":"試合当日","1":"翌日","2":"翌々日"}[String(o)] || (o<0 ? ((-o)+"日前") : (o+"日後"));
+    return {date:(d.getMonth()+1)+"/"+d.getDate()+"("+"日月火水木金土".charAt(d.getDay())+")", rel:rel};
+  }
+  /* 計画を書き換える。初回の編集で旧形式の項目を計画に移し替える */
+  setPlan(id, fn){
+    var self=this;
+    this.setField(id, function(cur){
+      var list=self.planOf(cur).map(function(p){ return {id:p.id, o:p.o, k:p.k, t:(p.t||[]).slice(), n:p.n||""}; });
+      list=fn(list)||list;
+      return {plan:list, t:"", tn:"", h:"", hn:""};
+    });
+  }
+  planSummary(r){
+    var pl=this.planOf(r), ts=[], stays=0, notes=0;
+    pl.forEach(function(p){
+      if(p.k==="stay"){ stays++; return; }
+      (p.t||[]).forEach(function(q){ if(ts.indexOf(q)<0) ts.push(q); });
+      if(p.n) notes++;
+    });
+    return {
+      t: ts.length ? ts.join("・") : (notes ? "メモあり" : (pl.length ? "未選択" : "")),
+      h: stays ? (stays+"泊") : (pl.length ? "なし" : "")
+    };
+  }
 
   setField(id, patch){
     var self=this;
@@ -7508,7 +7563,6 @@ class Component extends DCLogic {
         var r=rec[m.id]||{};
         /* 詳細の判子は結果（勝敗）ではなく参戦状況を表す（結果は「結果」行に出す） */
         var sl = r.s ? {g:this.STATUS_GLYPH[r.s], c:this.STATUS_COLOR[r.s]} : {g:"未", c:"rgba(255,255,255,.30)"};
-        var tl=this.tList(r);
         var oc=this.outcome(m);
         var cf=this.crestFor(m);
         cd={
@@ -7534,8 +7588,12 @@ class Component extends DCLogic {
           glyph:sl.g, gcolor:sl.c,
           sFill:this.sealStyle(sl.c).fill, sRing:this.sealStyle(sl.c).ring, sGlow:this.sealStyle(sl.c).glow,
           stLabel: r.s ? this.STATUS_LABEL[r.s] : "未選択",
-          travel: [tl.join("・"), r.tn].filter(Boolean).join(" ") || "未入力",
-          lodge: [r.h, r.hn].filter(Boolean).join(" ") || "未入力"
+          plans: this.planSorted(r).map(function(pl){
+            var lab=self.planDay(m, pl.o), mv=pl.k!=="stay";
+            return {when:lab.date, rel:lab.rel, kind: mv?"移動":"宿泊", kBg: mv?"#8fc0f5":"#e8bd5c",
+              body: [mv ? (pl.t||[]).join("・") : "", pl.n||""].filter(Boolean).join(" ") || "（詳細未入力）"};
+          }),
+          noPlans: this.planOf(r).length===0
         };
       }
     }
@@ -8260,9 +8318,7 @@ class Component extends DCLogic {
       var ocColor = (oc==="win") ? (T.gold ? "#a8760a" : "#ffd76a")
                   : (oc==="lose") ? (T.gold ? "#8f2b22" : "#ff8f84")
                   : (T.gold ? "#4a3a12" : "#c9d6e6");
-      var tl = self.tList(r);
-      var bt = [tl.join("・"), r.tn].filter(Boolean).join(" ");
-      var bh = [r.h, r.hn].filter(Boolean).join(" ");
+      var psum = self.planSummary(r);
       var tot = self.costTotal(r);
 
       var compLabel = m.comp==="J2" ? ("J2 第"+parseInt(m.round,10)+"節")
@@ -8354,11 +8410,9 @@ class Component extends DCLogic {
         liftSh: isExp
           ? ("inset 0 0 0 1px "+T.edge+",0 22px 40px -18px rgba(0,0,0,.92),0 4px 12px -6px rgba(0,0,0,.55)")
           : ("inset 0 0 0 1px "+T.edge+",0 10px 22px -14px rgba(0,0,0,.7)"),
-        sumT: bt || "未入力",
-        sumH: bh || "未入力",
+        sumT: psum.t || "未入力",
+        sumH: psum.h || "未入力",
         sumC: "¥"+self.yen(tot),
-        tn: r.tn || "",
-        hn: r.hn || "",
         total: self.yen(tot),
         onExp: function(ev){
           self.haptic(6);
@@ -8368,8 +8422,41 @@ class Component extends DCLogic {
             return {exp:e};
           });
         },
-        onTn: function(ev){ self.setField(m.id, {tn: ev.target.value}); },
-        onHn: function(ev){ self.setField(m.id, {hn: ev.target.value}); },
+        noPlans: self.planOf(r).length===0,
+        onAddPlan: function(){
+          self.haptic(8);
+          self.setPlan(m.id, function(list){
+            /* 直前の計画の日（宿泊ならその翌日）を初期値にする。最初の1件は試合当日 */
+            var last=list.slice().sort(function(a,b){ return a.o-b.o; })[list.length-1];
+            var o = last ? Math.min(3, last.o + (last.k==="stay" ? 1 : 0)) : 0;
+            list.push({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), o:o, k:"move", t:[], n:""});
+          });
+        },
+        plans: self.planSorted(r).map(function(pl){
+          var lab=self.planDay(m, pl.o), mv=pl.k!=="stay", pid=pl.id;
+          function upd(f){ self.setPlan(m.id, function(list){ list.forEach(function(x){ if(x.id===pid) f(x); }); }); }
+          return {
+            date: lab.date, rel: lab.rel,
+            relC: pl.o===0 ? T.accent : T.inkSub,
+            isMove: mv,
+            mvBg: mv ? T.fill : "transparent", mvFg: mv ? T.fillInk : T.offInk,
+            stBg: !mv ? T.fill : "transparent", stFg: !mv ? T.fillInk : T.offInk,
+            prevOp: pl.o>-7 ? "1" : ".3", nextOp: pl.o<3 ? "1" : ".3",
+            onPrev: function(){ if(pl.o<=-7) return; self.haptic(5); upd(function(x){ x.o=Math.max(-7,x.o-1); }); },
+            onNext: function(){ if(pl.o>=3) return; self.haptic(5); upd(function(x){ x.o=Math.min(3,x.o+1); }); },
+            onMove: function(){ self.haptic(6); upd(function(x){ x.k="move"; }); },
+            onStay: function(){ self.haptic(6); upd(function(x){ x.k="stay"; }); },
+            onDel: function(){ self.haptic(10); self.setPlan(m.id, function(list){ return list.filter(function(x){ return x.id!==pid; }); }); },
+            note: pl.n||"",
+            ph: mv ? "例）8:05発 はやぶさ12号 仙台→東京" : "例）〇〇ホテル 博多駅前（チェックイン15時）",
+            onNote: function(ev){ var v=ev.target.value; upd(function(x){ x.n=v; }); },
+            chips: self.TRANSPORT_QUICK.filter(function(q){ return q!=="未定"; }).map(function(q){
+              var on=(pl.t||[]).indexOf(q)>=0;
+              return {q:q, bg: on ? T.fill : T.off, fg: on ? T.fillInk : T.offInk, bd: on ? T.fill : T.offBd,
+                onTap: function(){ self.haptic(6); upd(function(x){ var i=x.t.indexOf(q); if(i>=0) x.t.splice(i,1); else x.t.push(q); }); }};
+            })
+          };
+        }),
         stats: self.ORDER.map(function(k){
           var on = r.s===k, c = self.STATUS_COLOR[k];
           return {
@@ -8390,34 +8477,6 @@ class Component extends DCLogic {
               self.setState({justStamped: on ? null : m.id});
               self.setField(m.id, function(cur){ return {s: cur.s===k ? "" : k}; });
             }
-          };
-        }),
-        tchips: self.TRANSPORT_QUICK.map(function(q){
-          var on = tl.indexOf(q)>=0;
-          return {
-            q: q,
-            bg: on ? T.fill : T.off,
-            fg: on ? T.fillInk : T.offInk,
-            bd: on ? T.fill : T.offBd,
-            onTap: function(){
-              self.haptic(6);
-              self.setField(m.id, function(cur){
-                var next = self.tList(cur).slice();
-                var i = next.indexOf(q);
-                if(i>=0) next.splice(i,1); else next.push(q);
-                return {t: next};
-              });
-            }
-          };
-        }),
-        hchips: self.LODGING_QUICK.map(function(q){
-          var on = r.h===q;
-          return {
-            q: q,
-            bg: on ? T.fill : T.off,
-            fg: on ? T.fillInk : T.offInk,
-            bd: on ? T.fill : T.offBd,
-            onTap: function(){ self.haptic(6); self.setField(m.id, function(cur){ return {h: cur.h===q ? "" : q}; }); }
           };
         }),
         costs: [["移動","ct","交通費"],["宿","cl","宿泊費"],["その他","co","チケット・飲食・グッズ"]].map(function(cf){
