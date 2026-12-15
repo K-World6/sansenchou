@@ -6519,7 +6519,6 @@ class Component extends DCLogic {
     var vv = window.visualViewport;
     var vh = (vv && vv.height) || window.innerHeight || 0;
     if(!vh) return;
-    var goal = vh * .38;                          /* 見えている領域のやや上寄り */
     var m = this.scrollRef && this.scrollRef.current;
     var host = null;
     if(m && m.contains(t)){
@@ -6534,9 +6533,15 @@ class Component extends DCLogic {
       }
     }
     if(!host) return;
+    /* 入力欄が見えていればそのまま（勝手にスクロールしない）。
+       キーボードの下や上のタイトルの裏に隠れている時だけ、見える所まで最小限ずらす */
     var r = t.getBoundingClientRect();
-    var d = (r.top + r.height/2) - goal;
-    if(Math.abs(d) <= 6) return;
+    var top = 0, hd = document.querySelector(".vg-shell > header");
+    if(hd && host === m){ var hb = hd.getBoundingClientRect().bottom; if(isFinite(hb) && hb > 0) top = hb; }
+    var pad = 12, d = 0;
+    if(r.bottom > vh - pad) d = r.bottom - (vh - pad);
+    else if(r.top < top + pad) d = r.top - (top + pad);
+    if(Math.abs(d) <= 2) return;
     try{ host.scrollBy({top:d, behavior:"smooth"}); }catch(e){ host.scrollTop += d; }
   }
   bindViewport(){
