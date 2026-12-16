@@ -2368,7 +2368,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
   }
   function listInvites(){
     if(!sb || !user) return Promise.resolve({error:"x"});
-    return sb.from("invites").select("token,label,created_at,used_at").order("created_at",{ascending:false}).limit(200).then(function(r){
+    return sb.from("invites").select("token,label,created_at,used_at,used_by").order("created_at",{ascending:false}).limit(200).then(function(r){
       return r.error ? {error:r.error.message} : {rows:r.data||[]};
     });
   }
@@ -4777,7 +4777,7 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
                   <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)">
                     <div style="flex:1;min-width:0">
                       <div style="font-size:12.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ mb.name }}</div>
-                      <div style="font-size:10px;margin-top:1px;color:{{ mb.statFg }}">{{ mb.stat }}</div>
+                      <div style="font-size:10px;margin-top:1px;color:{{ mb.statFg }}">{{ mb.stat }}<span style="color:rgba(255,255,255,.55)"> {{ mb.note }}</span></div>
                     </div>
                     <sc-if value="{{ mb.canAct }}" hint-placeholder-val="{{ true }}">
                       <button sc-camel-on-click="{{ mb.onAct }}" style="flex:none;height:30px;padding:0 14px;border-radius:10px;border:1px solid {{ mb.actBd }};background:{{ mb.actBg }};color:{{ mb.actFg }};font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">{{ mb.actLbl }}</button>
@@ -8790,6 +8790,7 @@ class Component extends DCLogic {
         var ok = !!m.approved;
         return {
           name: (m.display_name||"（名前未設定）") + (me?"（あなた）":"") + (m.is_admin?" ★":""),
+          note: (function(){ var iv=(self.state.invites||[]).filter(function(v){ return v.used_by===m.user_id; })[0]; return iv ? "招待：" + (iv.label||"") : ""; })(),
           stat: ok ? "承認済み" : "承認待ち",
           statFg: ok ? "rgba(255,255,255,.5)" : "#ffe9ac",
           canAct: !me,
