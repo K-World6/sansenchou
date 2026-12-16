@@ -2327,9 +2327,37 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     return ready;
   }
 
+  /* 許可リスト：承認された人だけが記録・同期できる。承認状況はprofilesから読む（行がなければ未承認） */
+  var access = null;   /* null=未確認 / {approved, admin} */
+  function checkAccess(){
+    if(!sb || !user) return Promise.resolve(null);
+    var uid = user.id;
+    return sb.from("profiles").select("approved, is_admin").eq("user_id", uid).maybeSingle().then(function(r){
+      if(!user || user.id!==uid) return null;
+      if(r && r.error){ return access; }
+      var d = r && r.data;
+      access = {approved: !!(d && d.approved), admin: !!(d && d.is_admin)};
+      if(cfg && cfg.onAccess) cfg.onAccess(access);
+      return access;
+    }).catch(function(){ return access; });
+  }
   function afterAuth(){
     if(cfg && cfg.onAuth) cfg.onAuth(user ? {id:user.id, email:user.email} : null);
-    if(user) reconcile();
+    if(!user){ access = null; return; }
+    checkAccess().then(function(a){ if(a && a.approved) reconcile().catch(function(){}); });
+  }
+  function listMembers(){
+    if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
+    return sb.from("profiles").select("user_id, display_name, approved, is_admin, updated_at").limit(1000).then(function(r){
+      if(r.error) return {error:r.error.message};
+      return {rows:r.data||[]};
+    });
+  }
+  function setApproval(uid, ok){
+    if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
+    return sb.rpc("set_member_approval", {p_user:uid, p_approved:!!ok}).then(function(r){
+      return r.error ? {error:r.error.message} : {ok:true};
+    });
   }
 
   function docCount(o){ var n=0; for(var k in o){ if(o.hasOwnProperty(k)) n++; } return n; }
@@ -2354,6 +2382,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
 
   function reconcile(){
     if(!sb || !user) return Promise.resolve();
+    if(!access || !access.approved) return Promise.resolve();
     if(busy){ pendingAgain = true; return Promise.resolve(); }
     busy = true; status("syncing");
 
@@ -2424,7 +2453,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
   }
 
   function schedulePush(){
-    if(!sb || !user) return;
+    if(!sb || !user || !access || !access.approved) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(function(){ reconcile().catch(function(){}); }, 1500);
   }
@@ -2531,6 +2560,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     liffId: LIFF_ID, signInWithLine: callLine, validateSession: validateSession,
     signOut: signOut, deleteAccount: deleteAccount,
     setProfile: setProfile, pushShared: pushShared, fetchShared: fetchShared,
+    checkAccess: checkAccess, listMembers: listMembers, setApproval: setApproval,
     isReadonly: function(){ return deviceRO; },
     lastSync: function(){ return parseInt(ls("vegalta-last-sync"),10)||0; },
     currentUser: function(){ return user ? {id:user.id, email:user.email} : null; },
@@ -4701,6 +4731,28 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
             </sc-if>
           </section>
 
+          <sc-if value="{{ acctIsAdmin }}" hint-placeholder-val="{{ false }}">
+            <section style="padding:12px 13px 13px;border-radius:18px;background:linear-gradient(rgba(255,255,255,.055),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.1)">
+              <div style="display:flex;align-items:baseline;gap:7px">
+                <span style="font-size:12.5px;font-weight:800;color:#ffe9ac;letter-spacing:.04em">メンバー管理</span>
+                <span style="font-size:10px;color:rgba(255,255,255,.45)">承認待ち {{ memberPendingN }}人</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:9px">
+                <sc-for list="{{ memberList }}" as="mb" hint-placeholder-count="2">
+                  <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)">
+                    <div style="flex:1;min-width:0">
+                      <div style="font-size:12.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ mb.name }}</div>
+                      <div style="font-size:10px;margin-top:1px;color:{{ mb.statFg }}">{{ mb.stat }}</div>
+                    </div>
+                    <sc-if value="{{ mb.canAct }}" hint-placeholder-val="{{ true }}">
+                      <button sc-camel-on-click="{{ mb.onAct }}" style="flex:none;height:30px;padding:0 14px;border-radius:10px;border:1px solid {{ mb.actBd }};background:{{ mb.actBg }};color:{{ mb.actFg }};font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">{{ mb.actLbl }}</button>
+                    </sc-if>
+                  </div>
+                </sc-for>
+              </div>
+            </section>
+          </sc-if>
+
           <section style="padding:12px 13px 13px;border-radius:18px;background:linear-gradient(rgba(255,255,255,.055),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.1)">
             <div style="display:flex;align-items:baseline;gap:7px">
               <span style="font-size:12.5px;font-weight:800;color:#ffe9ac;letter-spacing:.04em">表示名</span>
@@ -4897,6 +4949,18 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
             </div>
             <div style="min-height:17px;margin:-2px 0 8px;font-size:12px;font-weight:600;text-align:left;color:{{ gateMsgColor }}">{{ gateMsg }}</div>
             <p style="margin:0;padding-top:10px;border-top:1px solid rgba(203,156,66,.24);font-size:10.5px;line-height:1.7;color:#8d97a8">続けることで、<a href="#" sc-camel-on-click="{{ openTerms }}" style="color:#e1bf70;text-decoration:underline;text-underline-offset:2px">利用規約</a>に同意したものとみなします。</p>
+          </sc-if>
+
+          <sc-if value="{{ gateIsPending }}" hint-placeholder-val="{{ false }}">
+            <div style="margin:0 0 12px;padding:12px 13px;border-radius:9px;border:1px solid rgba(203,156,66,.4);background:rgba(5,10,20,.55);text-align:left">
+              <div style="font-size:13px;font-weight:800;color:#f3e3ac;letter-spacing:.04em">承認待ちです</div>
+              <p style="margin:6px 0 0;font-size:11.5px;line-height:1.75;color:#c4cbd8">このアプリは、招待されたメンバーだけが使えます。管理者が承認するまで、記録や「みんなの参戦予定」は使えません。承認されたら、下のボタンで確認してください。</p>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:9px;margin-bottom:10px">
+              <button sc-camel-on-click="{{ gateRecheck }}" style="width:100%;padding:13px 12px;border-radius:6px;border:1px solid rgba(203,156,66,.6);font-weight:800;letter-spacing:.06em;font-size:13.5px;font-family:inherit;cursor:pointer;background:rgba(203,156,66,.16);color:#f3e3ac">{{ gateRecheckLabel }}</button>
+            </div>
+            <div style="min-height:17px;margin:-2px 0 8px;font-size:12px;font-weight:600;text-align:left;color:{{ gateMsgColor }}">{{ gateMsg }}</div>
+            <button sc-camel-on-click="{{ gateDelete }}" style="display:block;margin:0 auto;height:28px;padding:0 12px;border-radius:9px;border:1px solid rgba(192,87,79,.32);background:transparent;color:rgba(210,140,134,.82);font-size:10.5px;font-weight:700;font-family:inherit;cursor:pointer">依頼を取り消してアカウントを削除</button>
           </sc-if>
 
         </div>
@@ -5143,6 +5207,9 @@ class Component extends DCLogic {
       wall: {density:"normal", result:true},
       justStamped: null,
       acct: false,
+      access: null,
+      members: null,
+      membersBusy: false,
       legal: null
     };
   }
@@ -5255,6 +5322,17 @@ class Component extends DCLogic {
           if(self.state.gate) self.setState({gate:null, gateBusy:false, gateMsg:"", gatePass:""});
         }
       },
+      onAccess: function(a){
+        var wasPending = self.state.gate==="pending";
+        if(a && !a.approved){
+          self.setState({access:a, gate:"pending", gateBusy:false, gateMsg:"", acct:false});
+        }else{
+          self.setState({access:a, gate: wasPending ? null : self.state.gate, gateBusy:false, gateMsg:""});
+          if(wasPending) self.toast("承認されました");
+          if(a && a.admin) self.loadMembers(true);
+          if(a && a.approved && wasPending){ try{ VGSync.sync().then(function(){ self.setState({rec:self.recFor(self.state.seasonId), syncAt:VGSync.lastSync()}); }).catch(function(){}); }catch(e){} }
+        }
+      },
       onStatus: function(s){
         self.setState({syncState:s, syncAt:VGSync.lastSync()});
         if(s==="error") self.toast("同期できませんでした");
@@ -5266,6 +5344,23 @@ class Component extends DCLogic {
     this._syncReady = Promise.resolve().then(function(){ return VGSync.load(); })
       .catch(function(e){ self._syncReady = null; throw e; });
     return this._syncReady;
+  }
+  /* 管理者用：メンバー一覧（承認待ちを先頭に）。announce=true なら承認待ちの人数を知らせる */
+  loadMembers(announce){
+    var self=this;
+    if(!window.VGSync || !this.state.access || !this.state.access.admin) return;
+    VGSync.listMembers().then(function(r){
+      if(r.error){ return; }
+      var rows=(r.rows||[]).filter(function(m){ return !String(m.user_id).startsWith("00000000-0000-4000-8000-0000000000"); });
+      rows.sort(function(a,b){
+        var pa=a.approved?1:0, pb=b.approved?1:0;
+        if(pa!==pb) return pa-pb;
+        return String(b.updated_at||"").localeCompare(String(a.updated_at||""));
+      });
+      self.setState({members:rows});
+      var n=rows.filter(function(m){ return !m.approved; }).length;
+      if(announce && n>0) self.toast("承認待ちが"+n+"人います（マイページ）");
+    });
   }
   /* みんなの参戦予定に出す内容：参戦状況（済・予定・検討中）と、移動・宿泊の計画。金額は含めない */
   buildSharedPlans(){
@@ -8430,7 +8525,7 @@ class Component extends DCLogic {
     /* ゲート */
     var g = this.state.gate;
     var inLineUA = /Line\//i.test(navigator.userAgent||"");
-    var gateLead = "LINEでログインして使います。記録はクラウドに保存され、別の端末でも同じ記録を見られます。";
+    var gateLead = g==="pending" ? "ログインできました。" : "LINEでログインして使います。記録はクラウドに保存され、別の端末でも同じ記録を見られます。";
     var desktopLayout = window.innerWidth >= 700;
     var visibleTabs = this.TABS.filter(function(t){ return !(desktopLayout && t.id === "wall"); });
     var tabs = visibleTabs.map(function(t,i){
@@ -8561,7 +8656,7 @@ class Component extends DCLogic {
           {k:"最終更新", v: at ? new Date(Number(at)).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "—"}
         ];
       })(),
-      openAcct: function(){ self.haptic(10); self.setState({acct:true}); },
+      openAcct: function(){ self.haptic(10); self.setState({acct:true}); self.loadMembers(false); },
       closeAcct: function(){ self.haptic(6); self.setState({acct:false}); },
       acctToLogin: function(){ self.haptic(12); self.setState({acct:false, gate:"pick", gateMsg:""}); },
       legalOpen: !!this.state.legal,
@@ -8584,6 +8679,53 @@ class Component extends DCLogic {
       toast: this.state.toast,
       gateOpen: !!g,
       gateIsPick: g==="pick",
+      gateIsPending: g==="pending",
+      gateRecheck: function(){
+        self.haptic(12);
+        if(!window.VGSync) return;
+        self.setState({gateBusy:true, gateMsg:""});
+        VGSync.checkAccess().then(function(a){
+          if(a && !a.approved) self.setState({gateBusy:false, gateMsg:"まだ承認されていません。承認されるまでお待ちください。", gateMsgOk:false});
+          else if(!a) self.setState({gateBusy:false, gateMsg:"確認できませんでした。通信状況をご確認ください。", gateMsgOk:false});
+        });
+      },
+      gateRecheckLabel: this.state.gateBusy ? "確認中…" : "承認されたか確認する",
+      gateDelete: function(){
+        self.haptic(14);
+        if(!window.VGSync) return;
+        if(!window.confirm("承認依頼を取り消し、アカウントを削除します。よろしいですか？")) return;
+        VGSync.deleteAccount().then(function(err){
+          if(err){ self.setState({gateMsg:"削除できませんでした："+err, gateMsgOk:false}); return; }
+          self.lsSet("vegalta-mode","local");
+          try{ localStorage.removeItem("vegalta-line-name"); }catch(e){}
+          self.setState({user:null, access:null, shared:null, lineName:"", rec:{}, gate:"pick", gateMsg:""});
+        });
+      },
+      acctIsAdmin: !!(this.state.access && this.state.access.admin),
+      memberPendingN: (this.state.members||[]).filter(function(m){ return !m.approved; }).length,
+      memberList: (this.state.members||[]).map(function(m){
+        var me = self.state.user && m.user_id===self.state.user.id;
+        var ok = !!m.approved;
+        return {
+          name: (m.display_name||"（名前未設定）") + (me?"（あなた）":"") + (m.is_admin?" ★":""),
+          stat: ok ? "承認済み" : "承認待ち",
+          statFg: ok ? "rgba(255,255,255,.5)" : "#ffe9ac",
+          canAct: !me,
+          actLbl: ok ? "停止" : "承認",
+          actBg: ok ? "rgba(255,255,255,.07)" : "linear-gradient(180deg,rgba(240,198,74,.3),rgba(240,198,74,.12))",
+          actBd: ok ? "rgba(255,255,255,.16)" : "rgba(240,198,74,.45)",
+          actFg: ok ? "rgba(255,255,255,.7)" : "#ffeaa8",
+          onAct: function(){
+            self.haptic(12);
+            if(ok && !window.confirm((m.display_name||"このメンバー")+" さんを停止します。記録は残りますが、使えなくなります。よろしいですか？")) return;
+            VGSync.setApproval(m.user_id, !ok).then(function(r){
+              if(r.error){ self.toast("変更できませんでした"); return; }
+              self.toast(ok ? "停止しました" : "承認しました");
+              self.loadMembers(false);
+            });
+          }
+        };
+      }),
       crestBg: "url('" + (this.props.crestSrc || "img/crest.png") + "')",
       headerBg: "linear-gradient(180deg,rgba(14,13,10,.72),rgba(14,13,10,.82)),url('" + (this.props.headerBg || "img/header.jpeg") + "')",
       gateBg: "radial-gradient(125% 85% at 50% 34%,rgba(27,49,87,.82) 0%,rgba(18,33,61,.91) 44%,rgba(10,21,39,.975) 100%),url('" + (this.props.gateBg || "img/sched-bg.jpeg") + "')",
