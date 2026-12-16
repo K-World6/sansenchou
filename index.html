@@ -7860,7 +7860,7 @@ class Component extends DCLogic {
     /* 管理者は選んだチームだけ表示（メンバーは権限で同じチームの人しか届かない） */
     if(st.access && st.access.admin && st.teamView){
       var tOf=function(uid){ return (sh.teams && sh.teams[uid]) || null; };
-      Object.keys(by).forEach(function(mid){ by[mid]=by[mid].filter(function(e){ return tOf(e.uid)===st.teamView; }); });
+      Object.keys(by).forEach(function(mid){ by[mid]=by[mid].filter(function(e){ return e.me || tOf(e.uid)===st.teamView; }); });
     }
     var d0=new Date(), todayK=d0.getFullYear()*10000+(d0.getMonth()+1)*100+d0.getDate();
     var want=st.commFilter;
