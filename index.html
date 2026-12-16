@@ -2351,7 +2351,11 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
         return redeemInvite(ls("vegalta-invite")).then(function(ok){ return ok ? checkAccess() : a; });
       }
       return a;
-    }).then(function(a){ if(a && a.approved) reconcile().catch(function(){}); });
+    }).then(function(a){ if(a && a.approved){ reconcile().catch(function(){}); touchSeen(); } });
+  }
+  function touchSeen(){
+    if(!sb || !user) return;
+    try{ sb.rpc("touch_last_seen").then(function(){}, function(){}); }catch(e){}
   }
   function redeemInvite(tok){
     if(!sb || !user || !tok) return Promise.resolve(false);
@@ -2409,7 +2413,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
   }
   function listMembers(){
     if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    return sb.from("profiles").select("user_id, display_name, alias, approved, is_admin, team_id, updated_at").limit(1000).then(function(r){
+    return sb.from("profiles").select("user_id, display_name, alias, approved, is_admin, team_id, updated_at, last_seen").limit(1000).then(function(r){
       if(r.error) return {error:r.error.message};
       return {rows:r.data||[]};
     });
@@ -8985,7 +8989,11 @@ class Component extends DCLogic {
           }),
           onTeam: function(){ self.haptic(8); self.setState({nameEdit:null, memberTeamOpen: self.state.memberTeamOpen===m.user_id ? null : m.user_id}); },
           note: (function(){ var iv=(self.state.invites||[]).filter(function(v){ return v.used_by===m.user_id; })[0]; return iv ? "招待：" + (iv.label||"") : ""; })(),
-          stat: ok ? "利用中" : "停止中",
+          stat: (ok ? "利用中" : "停止中") + (function(){
+            if(!m.last_seen) return " ・最終 —";
+            var d=new Date(m.last_seen), z=function(n){ return n<10?"0"+n:""+n; };
+            return " ・最終 "+(d.getMonth()+1)+"/"+d.getDate()+" "+z(d.getHours())+":"+z(d.getMinutes());
+          })(),
           statFg: ok ? "rgba(255,255,255,.5)" : "#ffe9ac",
           canAct: !me,
           actLbl: ok ? "停止" : "再開",
