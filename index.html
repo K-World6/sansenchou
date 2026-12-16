@@ -7889,7 +7889,7 @@ class Component extends DCLogic {
       commMatches: [], commHasList:false, commCopyAllLbl:"", commCopyAll:function(){}, commEmpty:false, commEmptyTitle:""
     };
     if(!user || !sh) return vals;
-    var myName=st.lineName || this.ls("vegalta-line-name") || "あなた";
+    var myName=(sh.names && user && sh.names[user.id]) || st.lineName || this.ls("vegalta-line-name") || "あなた";
     var nameOf=function(uid){ return (sh.names&&sh.names[uid]) || "LINEユーザー"; };
     /* 試合ごとに、参加者（自分は端末の最新、他の人は共有データ）を集める */
     var by={};
