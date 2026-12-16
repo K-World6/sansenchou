@@ -2360,15 +2360,15 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
       return !!(r && !r.error && r.data===true);
     }).catch(function(){ return false; });
   }
-  function createInvite(label){
+  function createInvite(label, team){
     if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    return sb.rpc("create_invite", {p_label:String(label||"")}).then(function(r){
+    return sb.rpc("create_team_invite", {p_label:String(label||""), p_team:team||null}).then(function(r){
       return r.error ? {error:r.error.message} : {token:r.data};
     });
   }
   function listInvites(){
     if(!sb || !user) return Promise.resolve({error:"x"});
-    return sb.from("invites").select("token,label,created_at,used_at,used_by").order("created_at",{ascending:false}).limit(200).then(function(r){
+    return sb.from("invites").select("token,label,team_id,created_at,used_at,used_by").order("created_at",{ascending:false}).limit(200).then(function(r){
       return r.error ? {error:r.error.message} : {rows:r.data||[]};
     });
   }
@@ -2380,9 +2380,27 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     var __m = __q.match(/[?&]invite=([0-9a-f]{16,64})/i);
     if(__m){ localStorage.setItem("vegalta-invite", __m[1]); }
   }catch(e){}
+  function listTeams(){
+    if(!sb || !user) return Promise.resolve({error:"x"});
+    return sb.from("teams").select("id,name,created_at").order("created_at",{ascending:true}).limit(100).then(function(r){
+      return r.error ? {error:r.error.message} : {rows:r.data||[]};
+    });
+  }
+  function addTeam(name){
+    if(!sb || !user) return Promise.resolve({error:"x"});
+    return sb.from("teams").insert({name:String(name).slice(0,20)}).then(function(r){ return r.error ? {error:r.error.message} : {ok:true}; });
+  }
+  function renameTeam(id, name){
+    if(!sb || !user) return Promise.resolve({error:"x"});
+    return sb.from("teams").update({name:String(name).slice(0,20)}).eq("id",id).then(function(r){ return r.error ? {error:r.error.message} : {ok:true}; });
+  }
+  function setMemberTeam(uid, team){
+    if(!sb || !user) return Promise.resolve({error:"x"});
+    return sb.rpc("set_member_team", {p_user:uid, p_team:team||null}).then(function(r){ return r.error ? {error:r.error.message} : {ok:true}; });
+  }
   function listMembers(){
     if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    return sb.from("profiles").select("user_id, display_name, approved, is_admin, updated_at").limit(1000).then(function(r){
+    return sb.from("profiles").select("user_id, display_name, approved, is_admin, team_id, updated_at").limit(1000).then(function(r){
       if(r.error) return {error:r.error.message};
       return {rows:r.data||[]};
     });
@@ -2580,11 +2598,11 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
     return Promise.all([
       sb.from("shared_plans").select("user_id, match_id, status, plan").limit(5000),
-      sb.from("profiles").select("user_id, display_name").limit(1000)
+      sb.from("profiles").select("user_id, display_name, team_id").limit(1000)
     ]).then(function(rs){
       if(rs[0].error) return {error:rs[0].error.message};
-      var names={}; ((rs[1]&&rs[1].data)||[]).forEach(function(p){ names[p.user_id]=p.display_name; });
-      return {rows:rs[0].data||[], names:names, me:user.id};
+      var names={}, teams={}; ((rs[1]&&rs[1].data)||[]).forEach(function(p){ names[p.user_id]=p.display_name; teams[p.user_id]=p.team_id||null; });
+      return {rows:rs[0].data||[], names:names, teams:teams, me:user.id};
     }).catch(function(e){ return {error:String(e&&e.message||e)}; });
   }
 
@@ -2596,6 +2614,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     setProfile: setProfile, pushShared: pushShared, fetchShared: fetchShared,
     checkAccess: checkAccess, listMembers: listMembers, setApproval: setApproval,
     createInvite: createInvite, listInvites: listInvites,
+    listTeams: listTeams, addTeam: addTeam, renameTeam: renameTeam, setMemberTeam: setMemberTeam,
     isReadonly: function(){ return deviceRO; },
     lastSync: function(){ return parseInt(ls("vegalta-last-sync"),10)||0; },
     currentUser: function(){ return user ? {id:user.id, email:user.email} : null; },
@@ -4549,6 +4568,14 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
         </section>
       </sc-if>
       <sc-if value="{{ commShown }}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{ commIsAdmin }}" hint-placeholder-val="{{ false }}">
+          <div style="flex:none;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <span style="font-size:10.5px;color:rgba(255,255,255,.5)">チーム</span>
+            <sc-for list="{{ commTeamBtns }}" as="tb" hint-placeholder-count="2">
+              <button sc-camel-on-click="{{ tb.onTap }}" style="height:30px;padding:0 14px;border-radius:999px;border:1px solid {{ tb.bd }};background:{{ tb.bg }};color:{{ tb.fg }};font-size:12px;font-weight:700;font-family:inherit">{{ tb.lbl }}</button>
+            </sc-for>
+          </div>
+        </sc-if>
         <div style="flex:none;display:flex;gap:6px;align-items:center">
           <sc-for list="{{ commFilterBtns }}" as="v" hint-placeholder-count="2">
             <button sc-camel-on-click="{{ v.onTap }}" style="flex:1;height:40px;border-radius:14px;border:1px solid {{ v.bd }};background:{{ v.bg }};color:{{ v.fg }};font-size:12px;font-weight:700">{{ v.lbl }}</button>
@@ -4780,6 +4807,7 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
                       <div style="font-size:12.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ mb.name }}</div>
                       <div style="font-size:10px;margin-top:1px;color:{{ mb.statFg }}">{{ mb.stat }}<span style="color:rgba(255,255,255,.55)"> {{ mb.note }}</span></div>
                     </div>
+ <button sc-camel-on-click="{{ mb.onTeam }}" style="flex:none;height:30px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:rgba(255,255,255,.78);font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap">{{ mb.teamLbl }}</button>
                     <sc-if value="{{ mb.canAct }}" hint-placeholder-val="{{ true }}">
                       <button sc-camel-on-click="{{ mb.onAct }}" style="flex:none;height:30px;padding:0 14px;border-radius:10px;border:1px solid {{ mb.actBd }};background:{{ mb.actBg }};color:{{ mb.actFg }};font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">{{ mb.actLbl }}</button>
                     </sc-if>
@@ -4788,8 +4816,28 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
               </div>
               <div style="margin-top:12px;padding-top:10px;border-top:.5px solid rgba(255,255,255,.12)">
                 <div style="display:flex;align-items:baseline;gap:7px">
+                  <span style="font-size:12px;font-weight:800;color:#ffe9ac;letter-spacing:.04em">チーム</span>
+                  <span style="font-size:10px;color:rgba(255,255,255,.45)">名前は直接書き換えられます。メンバー横のボタンで所属を切り替え</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:5px;margin-top:8px">
+                  <sc-for list="{{ teamEdit }}" as="te" hint-placeholder-count="1">
+                    <input value="{{ te.name }}" sc-camel-on-change="{{ te.onName }}" maxlength="20" enterkeyhint="done" style="width:100%;box-sizing:border-box;height:32px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);outline:none;color:#fff;font-size:16px;font-family:inherit">
+                  </sc-for>
+                </div>
+                <div style="display:flex;gap:7px;margin-top:7px">
+                  <input value="{{ teamNew }}" sc-camel-on-change="{{ onTeamNew }}" maxlength="20" placeholder="新しいチーム名" enterkeyhint="done" style="flex:1;min-width:0;height:32px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);outline:none;color:#fff;font-size:16px;font-family:inherit">
+                  <button sc-camel-on-click="{{ teamAdd }}" style="flex:none;height:32px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:rgba(255,255,255,.82);font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap">追加</button>
+                </div>
+              </div>
+              <div style="margin-top:12px;padding-top:10px;border-top:.5px solid rgba(255,255,255,.12)">
+                <div style="display:flex;align-items:baseline;gap:7px">
                   <span style="font-size:12px;font-weight:800;color:#ffe9ac;letter-spacing:.04em">招待リンク</span>
                   <span style="font-size:10px;color:rgba(255,255,255,.45)">1人1本・開くと自動で承認（使用済み {{ inviteUsedN }}件）</span>
+                </div>
+ <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+                  <sc-for list="{{ teamChips }}" as="tc" hint-placeholder-count="2">
+                    <button sc-camel-on-click="{{ tc.onTap }}" style="height:28px;padding:0 12px;border-radius:999px;border:1px solid {{ tc.bd }};background:{{ tc.bg }};color:{{ tc.fg }};font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer">{{ tc.name }}</button>
+                  </sc-for>
                 </div>
                 <div style="display:flex;gap:7px;margin-top:8px">
                   <input value="{{ inviteName }}" sc-camel-on-change="{{ onInviteName }}" maxlength="20" placeholder="招待する人の名前" enterkeyhint="done" style="flex:1;min-width:0;height:34px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);outline:none;color:#fff;font-size:16px;font-family:inherit">
@@ -5260,6 +5308,10 @@ class Component extends DCLogic {
       members: null,
       invites: null,
       inviteName: "",
+      teams: null,
+      teamNew: "",
+      inviteTeam: null,
+      teamView: null,
       membersBusy: false,
       legal: null
     };
@@ -5400,6 +5452,13 @@ class Component extends DCLogic {
   loadMembers(announce){
     var self=this;
     if(!window.VGSync || !this.state.access || !this.state.access.admin) return;
+    VGSync.listTeams().then(function(rt){
+      if(rt.error) return;
+      var st0=self.state, patch={teams:rt.rows};
+      if(!st0.inviteTeam && rt.rows[0]) patch.inviteTeam=rt.rows[0].id;
+      if(!st0.teamView && rt.rows[0]) patch.teamView=rt.rows[0].id;
+      self.setState(patch);
+    });
     VGSync.listInvites().then(function(ri){
      if(!ri.error) self.setState({invites:ri.rows});
     VGSync.listMembers().then(function(r){
@@ -7765,6 +7824,13 @@ class Component extends DCLogic {
           bd: sel?"rgba(240,198,74,.4)":"rgba(255,255,255,.1)",
           onTap:function(){ self.haptic(8); self.setState({commFilter:v.k}); }};
       }),
+      commIsAdmin: !!(st.access && st.access.admin) && (st.teams||[]).length>0,
+      commTeamBtns: (st.teams||[]).map(function(t){
+        var sel=st.teamView===t.id;
+        return {lbl:t.name, bg: sel?"rgba(240,198,74,.20)":"rgba(255,255,255,.06)", fg: sel?"#ffdf8a":"rgba(255,255,255,.66)",
+          bd: sel?"rgba(240,198,74,.4)":"rgba(255,255,255,.1)",
+          onTap:function(){ self.haptic(8); self.setState({teamView:t.id}); }};
+      }),
       commLoading: !!user && !sh && !st.sharedErr,
       commErr: !!st.sharedErr, commErrMsg: st.sharedErr,
       commMatches: [], commHasList:false, commCopyAllLbl:"", commCopyAll:function(){}, commEmpty:false, commEmptyTitle:""
@@ -7787,6 +7853,11 @@ class Component extends DCLogic {
       add(r.match_id,{uid:r.user_id, name:nameOf(r.user_id), me:false, status:r.status,
         plan:(Array.isArray(r.plan)?r.plan:[]).map(function(p){ return self.planNorm(p); })});
     });
+    /* 管理者は選んだチームだけ表示（メンバーは権限で同じチームの人しか届かない） */
+    if(st.access && st.access.admin && st.teamView){
+      var tOf=function(uid){ return (sh.teams && sh.teams[uid]) || null; };
+      Object.keys(by).forEach(function(mid){ by[mid]=by[mid].filter(function(e){ return tOf(e.uid)===st.teamView; }); });
+    }
     var d0=new Date(), todayK=d0.getFullYear()*10000+(d0.getMonth()+1)*100+d0.getDate();
     var want=st.commFilter;
     var list=[];
@@ -8764,6 +8835,25 @@ class Component extends DCLogic {
         });
       },
       acctIsAdmin: !!(this.state.access && this.state.access.admin),
+      teamChips: (this.state.teams||[]).map(function(t){
+        var on = self.state.inviteTeam===t.id;
+        return {name:t.name, bg:on?"rgba(240,198,74,.22)":"rgba(255,255,255,.06)", fg:on?"#ffeaa8":"rgba(255,255,255,.66)", bd:on?"rgba(240,198,74,.45)":"rgba(255,255,255,.12)",
+          onTap:function(){ self.haptic(8); self.setState({inviteTeam:t.id}); }};
+      }),
+      teamEdit: (this.state.teams||[]).map(function(t){
+        return {id:t.id, name:t.name,
+          onName:function(ev){
+            var v=(ev.target.value||"").trim(); if(!v||v===t.name) return;
+            VGSync.renameTeam(t.id, v).then(function(r){ if(r.error){ self.toast("変更できませんでした"); return; } self.toast("チーム名を変更しました"); self.loadMembers(false); });
+          }};
+      }),
+      teamNew: this.state.teamNew,
+      onTeamNew: function(ev){ self.setState({teamNew:ev.target.value}); },
+      teamAdd: function(){
+        self.haptic(12);
+        var v=(self.state.teamNew||"").trim(); if(!v){ self.toast("チーム名を入れてください"); return; }
+        VGSync.addTeam(v).then(function(r){ if(r.error){ self.toast("作れませんでした"); return; } self.setState({teamNew:""}); self.loadMembers(false); });
+      },
       inviteName: this.state.inviteName,
       onInviteName: function(ev){ self.setState({inviteName:ev.target.value}); },
       inviteMake: function(){
@@ -8771,7 +8861,7 @@ class Component extends DCLogic {
         if(!window.VGSync) return;
         var label=(self.state.inviteName||"").trim();
         if(!label){ self.toast("招待する人の名前を入れてください"); return; }
-        VGSync.createInvite(label).then(function(r){
+        VGSync.createInvite(label, self.state.inviteTeam).then(function(r){
           if(r.error){ self.toast("作れませんでした"); return; }
           self.setState({inviteName:""});
           self.copyText("https://liff.line.me/"+VGSync.liffId+"?invite="+r.token);
@@ -8780,7 +8870,7 @@ class Component extends DCLogic {
       },
       inviteList: (this.state.invites||[]).filter(function(v){ return !v.used_at; }).map(function(v){
         return {
-          label: v.label || "（名前なし）",
+          label: (v.label || "（名前なし）") + (function(){ var t=(self.state.teams||[]).filter(function(x){ return x.id===v.team_id; })[0]; return t ? " ・"+t.name : ""; })(),
           onCopy: function(){ self.haptic(8); self.copyText("https://liff.line.me/"+VGSync.liffId+"?invite="+v.token); }
         };
       }),
@@ -8791,6 +8881,14 @@ class Component extends DCLogic {
         var ok = !!m.approved;
         return {
           name: (m.display_name||"（名前未設定）") + (me?"（あなた）":"") + (m.is_admin?" ★":""),
+          teamLbl: (function(){ var t=(self.state.teams||[]).filter(function(x){ return x.id===m.team_id; })[0]; return t ? t.name : "チームなし"; })(),
+          onTeam: function(){
+            var ts=self.state.teams||[]; if(!ts.length) return;
+            self.haptic(8);
+            var i=-1; ts.forEach(function(x,k){ if(x.id===m.team_id) i=k; });
+            var nx=ts[(i+1)%ts.length];
+            VGSync.setMemberTeam(m.user_id, nx.id).then(function(r){ if(r.error){ self.toast("変更できませんでした"); return; } self.toast((m.display_name||"メンバー")+" を "+nx.name+" にしました"); self.loadMembers(false); });
+          },
           note: (function(){ var iv=(self.state.invites||[]).filter(function(v){ return v.used_by===m.user_id; })[0]; return iv ? "招待：" + (iv.label||"") : ""; })(),
           stat: ok ? "利用中" : "停止中",
           statFg: ok ? "rgba(255,255,255,.5)" : "#ffe9ac",
