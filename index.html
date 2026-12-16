@@ -4998,6 +4998,15 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
         </sc-if>
         <sc-if value="{{ legalIsPrivacy }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;flex-direction:column;gap:14px">
+            <div style="padding:10px 12px;border-radius:13px;border:1px solid rgba(240,198,74,.42);background:rgba(240,198,74,.08)">
+              <div style="font-size:12.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">まず結論：LINEの情報はここまでしか取りません</div>
+              <ul style="margin:7px 0 0;padding-left:18px;font-size:11.5px;line-height:1.85;color:rgba(255,255,255,.86)">
+                <li><b style="color:#fff">取得するのは「LINEの表示名」と「アプリ用のID」だけ</b>です</li>
+                <li><b style="color:#fff">メールアドレス・電話番号・LINEのパスワードは取得しません</b>（LINEに登録したメールも見えません）</li>
+                <li><b style="color:#fff">友だち・トーク内容・タイムラインなどは一切取得しません</b></li>
+                <li>アプリの内部で自動作成するメールアドレス風の文字列は、実在しない架空のもので、LINEとは無関係です</li>
+              </ul>
+            </div>
             <div>
               <div style="font-size:12.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">1. 収集する情報</div>
               <p style="margin:6px 0 0;font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.74)">本アプリは、次の情報を取り扱います。</p>
