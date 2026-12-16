@@ -2345,6 +2345,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     if(cfg && cfg.onAuth) cfg.onAuth(user ? {id:user.id, email:user.email} : null);
     if(!user){ access = null; return; }
     checkAccess().then(function(a){
+      if(a && a.approved && ls("vegalta-invite")) lsDel("vegalta-invite");
       if(a && !a.approved && ls("vegalta-invite")){
         /* 招待リンクから来た人は、ここで自動承認される */
         return redeemInvite(ls("vegalta-invite")).then(function(ok){ return ok ? checkAccess() : a; });
@@ -2355,8 +2356,8 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
   function redeemInvite(tok){
     if(!sb || !user || !tok) return Promise.resolve(false);
     return sb.rpc("redeem_invite", {p_token:String(tok)}).then(function(r){
-      /* 使えなかったトークンは捨てる（使用済み・無効） */
-      lsDel("vegalta-invite");
+      /* 通信エラーのときはトークンを残して次回やり直す。使用済み・無効（falseが返った）なら捨てる */
+      if(r && !r.error) lsDel("vegalta-invite");
       return !!(r && !r.error && r.data===true);
     }).catch(function(){ return false; });
   }
@@ -5474,7 +5475,7 @@ class Component extends DCLogic {
           if(wasPending) self.toast("承認されました");
           if(a && a.admin) self.loadMembers(true);
           /* 承認の前は名前を保存できないので、承認された直後にもう一度保存する */
-          if(a && a.approved){ self._nameTry=false; self.ensureName(); }
+          if(a && a.approved && !self._nameOk && !self._nameBusy){ self._nameTry=false; self.ensureName(); }
           if(a && a.approved && wasPending){ try{ VGSync.sync().then(function(){ self.setState({rec:self.recFor(self.state.seasonId), syncAt:VGSync.lastSync()}); }).catch(function(){}); }catch(e){} }
         }
       },
@@ -7823,7 +7824,9 @@ class Component extends DCLogic {
     if(cached && cached!==this.state.lineName) this.setState({lineName:cached});
     if(this._nameTry) return;
     this._nameTry=true;
-    if(cached) VGSync.setProfile(cached);
+    var saved=function(r){ if(r && r.ok) self._nameOk=true; };
+    if(cached) VGSync.setProfile(cached).then(saved);
+    this._nameBusy=true;
     var id=VGSync.liffId; if(!id) return;
     var load = window.liff ? Promise.resolve() : new Promise(function(res,rej){
       var sc=document.createElement("script"); sc.src="https://static.line-scdn.net/liff/edge/2/sdk.js";
@@ -7837,9 +7840,9 @@ class Component extends DCLogic {
         var n=p && p.displayName; if(!n) return;
         self.lsSet("vegalta-line-name", n);
         self.setState({lineName:n});
-        VGSync.setProfile(n);
+        return VGSync.setProfile(n).then(saved);
       });
-    }).catch(function(){});
+    }).catch(function(){}).then(function(){ self._nameBusy=false; });
   }
 
   /* テキストをクリップボードへ（古いiOSでも動くよう予備の方法つき） */
