@@ -3698,7 +3698,8 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
 @media (prefers-reduced-transparency:reduce){
   .vg-shell > header,.vg-shell > nav,[data-sheet-panel],.vg-modal-card,.vg-modal-legal{background:rgba(9,15,28,.97) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 }
-@media (min-width:700px){
+/* PC用の横型レイアウトは使わない（スマホ幅を中央に表示する）。復活させる場合は下の条件を min-width:700px に戻す */
+@media (min-width:99999px){
   .vg-root{align-items:stretch !important;justify-content:stretch !important}
   .vg-shell{width:100% !important;max-width:none !important;max-height:none !important;isolation:isolate !important;background-image:linear-gradient(180deg,rgba(8,15,28,.42),rgba(4,7,14,.62)),url("img/IMG_7156.jpeg") !important;background-size:cover,cover !important;background-position:center,center 60% !important}
   .vg-shell > div[aria-hidden="true"]{display:none !important}
@@ -3763,10 +3764,10 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
   .vg-shell .vg-modal-legal{inset:4vh 6vw !important;border:1px solid rgba(240,198,74,.28) !important;border-radius:6px !important;background:#0b1a30 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;box-shadow:0 24px 54px -26px rgba(0,0,0,.98) !important}
   .vg-shell .vg-modal-legal button{min-height:40px !important;border-radius:4px !important}
 }
-@media (min-width:1100px){
+@media (min-width:99999px){
   .vg-shell main > .vg-cal-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px}
 }
-@media (min-width:700px) and (max-height:600px) and (orientation:landscape){
+@media (min-width:99999px) and (max-height:600px) and (orientation:landscape){
   html,body{height:100%;overflow:hidden}
   .vg-shell{height:100vh !important;height:100dvh !important;min-height:0 !important}
   .vg-shell > nav{width:184px !important;padding:8px 10px max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)) !important;overflow-x:hidden !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch !important;touch-action:pan-y !important;overscroll-behavior-y:contain !important}
@@ -6171,11 +6172,11 @@ class Component extends DCLogic {
        中の一覧の touch-action:pan-y はマークアップ側で宣言する
        （全ノード走査＋getComputedStyle は開くたびのコストが大きく、
         後から差し込まれた子ノードに反映されない問題もあった） */
-    panel.style.touchAction = window.innerWidth>=700 ? "auto" : "none";
+    panel.style.touchAction = "none";
     var y0=0, t0=0, dy=0, on=false, ly=0, lt=0, vel=0;
 
     panel.addEventListener("pointerdown", function(e){
-      if(e.pointerType==="mouse" || window.innerWidth>=700) return;
+      if(e.pointerType==="mouse") return;
       var r = panel.getBoundingClientRect();
       /* つまみ・見出しの帯。ただし一覧が最上部にあるときは中身からも引ける */
       if(e.clientY - r.top > 56){
@@ -8587,7 +8588,7 @@ class Component extends DCLogic {
     var g = this.state.gate;
     var inLineUA = /Line\//i.test(navigator.userAgent||"");
     var gateLead = g==="pending" ? "" : "LINEでログインして使います。記録はクラウドに保存され、別の端末でも同じ記録を見られます。";
-    var desktopLayout = window.innerWidth >= 700;
+    var desktopLayout = false;
     var visibleTabs = this.TABS.filter(function(t){ return !(desktopLayout && t.id === "wall"); });
     var tabs = visibleTabs.map(function(t,i){
       return {
