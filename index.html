@@ -4180,7 +4180,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
               <span style="text-align:right">{{ t.gf }}</span>
               <span style="text-align:right">{{ t.ga }}</span>
               <span style="text-align:right;color:{{ t.gdc }}">{{ t.gd }}</span>
-              <sc-if value="{{ t.isMe }}" hint-placeholder-val="{{ false }}"><span class="vg-orbit" aria-hidden="true" style="--w:1.6px;--c:#f0c64a;--d:4.2s"><i></i></span></sc-if>
+              <sc-if value="{{ t.isMe }}" hint-placeholder-val="{{ false }}"><span class="vg-orbit" aria-hidden="true" style="--w:1.6px;--c:#f0c64a;--d:2.6s"><i></i></span></sc-if>
             </div>
           </sc-for>
           <p style="margin:8px 6px 2px;font-size:9px;line-height:1.7;color:rgba(255,255,255,.42)">{{ standNote }}</p>
@@ -4212,7 +4212,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
               <span style="text-align:right;font-weight:800">{{ t.v }}</span>
               <span style="text-align:right;color:rgba(255,255,255,.75)">{{ t.c1 }}</span>
               <span style="text-align:right;color:rgba(255,255,255,.75)">{{ t.c2 }}</span>
-              <sc-if value="{{ t.isMe }}" hint-placeholder-val="{{ false }}"><span class="vg-orbit" aria-hidden="true" style="--w:1.6px;--c:#f0c64a;--d:4.2s"><i></i></span></sc-if>
+              <sc-if value="{{ t.isMe }}" hint-placeholder-val="{{ false }}"><span class="vg-orbit" aria-hidden="true" style="--w:1.6px;--c:#f0c64a;--d:2.6s"><i></i></span></sc-if>
             </div>
           </sc-for>
           <p style="margin:8px 6px 2px;font-size:9px;line-height:1.7;color:rgba(255,255,255,.42)">{{ anaNote }}</p>
@@ -8472,7 +8472,7 @@ class Component extends DCLogic {
         haC: m.home ? "#f0c64a" : "#a8c8f0",
         venueSep: m.venue ? "・" : "",
         comp: compLabel,
-        orbitD: (5.5+self.hash01(m.id+"f")*4.5).toFixed(1)+"s", orbitDl: (-self.hash01(m.id+"g")*9).toFixed(1)+"s", tkSurf: T.surf, tkPanel: T.panel, tkStub: T.stub, accent: T.accent, tkEdge: T.edge,
+        orbitD: (3.4+self.hash01(m.id+"f")*2.8).toFixed(1)+"s", orbitDl: (-self.hash01(m.id+"g")*9).toFixed(1)+"s", tkSurf: T.surf, tkPanel: T.panel, tkStub: T.stub, accent: T.accent, tkEdge: T.edge,
         ink: T.ink, inkSub: T.inkSub, inkFaint: T.inkFaint, rule: T.rule, perf: T.perf, band: T.band,
         off: T.off, offInk: T.offInk, offBd: T.offBd, fill: T.fill, fillInk: T.fillInk,
         dateColor: self.dateTone(m, T.gold),
