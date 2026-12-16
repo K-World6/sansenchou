@@ -3688,8 +3688,10 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
 /* ── 常時アニメーション（控えめ。reduce-motion・文字入力中は止める） ── */
 @keyframes vgShine{0%,34%{background-position:140% 0,0 0}100%{background-position:-40% 0,0 0}}
 @keyframes vgShineV{0%,36%{background-position:0 150%,0 0}100%{background-position:0 -50%,0 0}}
-@keyframes vgFrame{0%,52%{opacity:0}58%{opacity:.95}64%{opacity:.2}71%{opacity:.8}84%,100%{opacity:0}}
-@keyframes vgRowGlow{0%,100%{opacity:.1}50%{opacity:1}}
+@keyframes vgOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}
+/* 縁を光が周回する（縁のリングだけをマスクで残し、中の円錐グラデを回す。回すのは transform だけなので軽い） */
+.vg-orbit{position:absolute;inset:0;border-radius:var(--r,0);padding:var(--w,1.6px);pointer-events:none;overflow:hidden;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.vg-orbit>i{position:absolute;left:50%;top:50%;width:170%;aspect-ratio:1;transform:translate(-50%,-50%);will-change:transform;background:conic-gradient(from 0deg,transparent 0 58%,var(--c,#f0c64a) 78%,#fff8dc 88%,var(--c,#f0c64a) 93%,transparent 100%);animation:vgOrbit var(--d,5s) linear var(--dl,0s) infinite}
 @keyframes vgBreathe{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes vgNext{0%,100%{opacity:.25}50%{opacity:1}}
 @keyframes vgLights{0%{transform:translateX(-5%) rotate(-2.8deg);opacity:.5}50%{opacity:1}100%{transform:translateX(5%) rotate(2.8deg);opacity:.58}}
@@ -3706,13 +3708,13 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
 .vg-next{position:absolute;inset:0;border-radius:13px;pointer-events:none;z-index:2;box-shadow:inset 0 0 0 1.6px rgba(246,208,102,1),inset 0 0 20px rgba(246,208,102,.5),0 0 10px rgba(246,208,102,.35);animation:vgNext 2.2s ease-in-out infinite;will-change:opacity}
 .vg-gtitle{background-image:linear-gradient(172deg,transparent 40%,rgba(255,252,235,.9) 50%,transparent 60%),linear-gradient(155deg,#f6e3a6 0%,#e1bf70 30%,#cb9c42 60%,#8a6b2a 100%) !important;background-size:100% 260%,100% 100% !important;background-repeat:no-repeat !important;animation:gtIn .9s cubic-bezier(.22,.9,.3,1) both .1s,vgShineV 4.4s ease-in-out 1.2s infinite !important}
 .vg-ttl{display:inline-block;text-shadow:none;color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(105deg,transparent 36%,rgba(255,252,235,1) 50%,transparent 64%),linear-gradient(#f6d066,#f6d066);background-size:260% 100%,100% 100%;background-repeat:no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.95));animation:vgShine 4.2s ease-in-out .8s infinite}
-html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-next,html.vg-typing .vg-ttl,html.vg-typing .vg-shineHost,html.vg-typing .vg-gtitle,html.vg-typing .vg-frameGlow,html.vg-typing .vg-rowGlow,
-html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scrolling .vg-next,html.vg-scrolling .vg-ttl,html.vg-scrolling .vg-shineHost,html.vg-scrolling .vg-gtitle,html.vg-scrolling .vg-frameGlow,html.vg-scrolling .vg-rowGlow{animation-play-state:paused !important}
+html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-next,html.vg-typing .vg-ttl,html.vg-typing .vg-shineHost,html.vg-typing .vg-gtitle,html.vg-typing .vg-orbit>i,
+html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scrolling .vg-next,html.vg-scrolling .vg-ttl,html.vg-scrolling .vg-shineHost,html.vg-scrolling .vg-gtitle,html.vg-scrolling .vg-orbit>i{animation-play-state:paused !important}
 /* LINEアプリ内で開いたとき、LINEの上部バーと見出しパネルが被らないよう少し下げる */
 @media (max-width:699px){html.vg-inline .vg-shell > header{top:calc(env(safe-area-inset-top, 0px) + 9px) !important}}
 @media (prefers-reduced-motion:reduce){
-  .vg-shell::before,.vg-breathe,.vg-next,.vg-ttl,.vg-shineHost,.vg-frameGlow,.vg-rowGlow{animation:none !important}
-  .vg-frameGlow,.vg-rowGlow{opacity:0}
+  .vg-shell::before,.vg-breathe,.vg-next,.vg-ttl,.vg-shineHost,.vg-orbit>i{animation:none !important}
+  .vg-orbit{display:none}
   .vg-gtitle{animation:gtIn .01ms both !important}
   .vg-next{opacity:.7}
 }
@@ -4065,7 +4067,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
           <div style="display:grid;grid-template-rows:1fr;min-height:0;animation:rowIn .44s cubic-bezier(.32,.72,0,1) both;transform-origin:top">
           <div style="position:relative;overflow:hidden;min-height:0">
             <div style="position:relative;margin-top:6px;padding:13px 16px 14px;border-radius:13px;background-image:{{ row.tkPanel }};box-shadow:inset 0 0 0 1px {{ row.tkEdge }},0 10px 22px -14px rgba(0,0,0,.7);transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">
-              <span class="vg-frameGlow" aria-hidden="true" style="position:absolute;inset:0;border-radius:13px;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 1.4px {{ row.accent }},0 0 13px {{ row.accent }},inset 0 0 14px -4px {{ row.accent }};animation:{{ row.frameAnim }}"></span>
+              <span class="vg-orbit" aria-hidden="true" style="--r:13px;--w:1.8px;--c:{{ row.accent }};--d:{{ row.orbitD }};--dl:{{ row.orbitDl }}"><i></i></span>
               <div style="display:flex;flex-wrap:wrap;gap:5px">
                 <sc-for list="{{ row.stats }}" as="st" hint-placeholder-count="4">
                   <button sc-camel-on-click="{{ st.onTap }}" style="height:31px;padding:0 8px;border-radius:3px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;background:{{ st.bg }};color:{{ st.fg }};border:1px solid {{ st.bd }};transition:background .18s, transform .2s cubic-bezier(.32,.72,0,1);transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ st.label }}</button>
@@ -4178,7 +4180,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
               <span style="text-align:right">{{ t.gf }}</span>
               <span style="text-align:right">{{ t.ga }}</span>
               <span style="text-align:right;color:{{ t.gdc }}">{{ t.gd }}</span>
-              <sc-if value="{{ t.isMe }}" hint-placeholder-val="{{ false }}"><span class="vg-rowGlow" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;opacity:.1;background:linear-gradient(90deg,rgba(255,224,138,.34),rgba(240,198,74,.05));box-shadow:inset 0 0 0 1px rgba(240,198,74,.45);animation:vgRowGlow 3.4s ease-in-out infinite"></span></sc-if>
+              <sc-if value="{{ t.isMe }}" hint-placeholder-val="{{ false }}"><span class="vg-orbit" aria-hidden="true" style="--w:1.6px;--c:#f0c64a;--d:4.2s"><i></i></span></sc-if>
             </div>
           </sc-for>
           <p style="margin:8px 6px 2px;font-size:9px;line-height:1.7;color:rgba(255,255,255,.42)">{{ standNote }}</p>
@@ -4210,7 +4212,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
               <span style="text-align:right;font-weight:800">{{ t.v }}</span>
               <span style="text-align:right;color:rgba(255,255,255,.75)">{{ t.c1 }}</span>
               <span style="text-align:right;color:rgba(255,255,255,.75)">{{ t.c2 }}</span>
-              <sc-if value="{{ t.isMe }}" hint-placeholder-val="{{ false }}"><span class="vg-rowGlow" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;opacity:.1;background:linear-gradient(90deg,rgba(255,224,138,.34),rgba(240,198,74,.05));box-shadow:inset 0 0 0 1px rgba(240,198,74,.45);animation:vgRowGlow 3.4s ease-in-out infinite"></span></sc-if>
+              <sc-if value="{{ t.isMe }}" hint-placeholder-val="{{ false }}"><span class="vg-orbit" aria-hidden="true" style="--w:1.6px;--c:#f0c64a;--d:4.2s"><i></i></span></sc-if>
             </div>
           </sc-for>
           <p style="margin:8px 6px 2px;font-size:9px;line-height:1.7;color:rgba(255,255,255,.42)">{{ anaNote }}</p>
@@ -8470,7 +8472,7 @@ class Component extends DCLogic {
         haC: m.home ? "#f0c64a" : "#a8c8f0",
         venueSep: m.venue ? "・" : "",
         comp: compLabel,
-        frameAnim: ("vgFrame "+(5.2+self.hash01(m.id+"f")*5.5).toFixed(1)+"s ease-in-out "+(-self.hash01(m.id+"g")*9).toFixed(1)+"s infinite"), tkSurf: T.surf, tkPanel: T.panel, tkStub: T.stub, accent: T.accent, tkEdge: T.edge,
+        orbitD: (5.5+self.hash01(m.id+"f")*4.5).toFixed(1)+"s", orbitDl: (-self.hash01(m.id+"g")*9).toFixed(1)+"s", tkSurf: T.surf, tkPanel: T.panel, tkStub: T.stub, accent: T.accent, tkEdge: T.edge,
         ink: T.ink, inkSub: T.inkSub, inkFaint: T.inkFaint, rule: T.rule, perf: T.perf, band: T.band,
         off: T.off, offInk: T.offInk, offBd: T.offBd, fill: T.fill, fillInk: T.fillInk,
         dateColor: self.dateTone(m, T.gold),
