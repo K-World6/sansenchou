@@ -2344,8 +2344,42 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
   function afterAuth(){
     if(cfg && cfg.onAuth) cfg.onAuth(user ? {id:user.id, email:user.email} : null);
     if(!user){ access = null; return; }
-    checkAccess().then(function(a){ if(a && a.approved) reconcile().catch(function(){}); });
+    checkAccess().then(function(a){
+      if(a && !a.approved && ls("vegalta-invite")){
+        /* 招待リンクから来た人は、ここで自動承認される */
+        return redeemInvite(ls("vegalta-invite")).then(function(ok){ return ok ? checkAccess() : a; });
+      }
+      return a;
+    }).then(function(a){ if(a && a.approved) reconcile().catch(function(){}); });
   }
+  function redeemInvite(tok){
+    if(!sb || !user || !tok) return Promise.resolve(false);
+    return sb.rpc("redeem_invite", {p_token:String(tok)}).then(function(r){
+      /* 使えなかったトークンは捨てる（使用済み・無効） */
+      lsDel("vegalta-invite");
+      return !!(r && !r.error && r.data===true);
+    }).catch(function(){ return false; });
+  }
+  function createInvite(label){
+    if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
+    return sb.rpc("create_invite", {p_label:String(label||"")}).then(function(r){
+      return r.error ? {error:r.error.message} : {token:r.data};
+    });
+  }
+  function listInvites(){
+    if(!sb || !user) return Promise.resolve({error:"x"});
+    return sb.from("invites").select("token,label,created_at,used_at").order("created_at",{ascending:false}).limit(200).then(function(r){
+      return r.error ? {error:r.error.message} : {rows:r.data||[]};
+    });
+  }
+  /* 招待リンクの ?invite= を、ログインで画面が切り替わる前に覚えておく */
+  try{
+    var __q = location.search || "";
+    var __st = __q.match(/[?&]liff\.state=([^&]*)/);
+    if(__st){ try{ __q = decodeURIComponent(__st[1]); }catch(e){} }
+    var __m = __q.match(/[?&]invite=([0-9a-f]{16,64})/i);
+    if(__m){ localStorage.setItem("vegalta-invite", __m[1]); }
+  }catch(e){}
   function listMembers(){
     if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
     return sb.from("profiles").select("user_id, display_name, approved, is_admin, updated_at").limit(1000).then(function(r){
@@ -2561,6 +2595,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     signOut: signOut, deleteAccount: deleteAccount,
     setProfile: setProfile, pushShared: pushShared, fetchShared: fetchShared,
     checkAccess: checkAccess, listMembers: listMembers, setApproval: setApproval,
+    createInvite: createInvite, listInvites: listInvites,
     isReadonly: function(){ return deviceRO; },
     lastSync: function(){ return parseInt(ls("vegalta-last-sync"),10)||0; },
     currentUser: function(){ return user ? {id:user.id, email:user.email} : null; },
@@ -4750,6 +4785,24 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
                   </div>
                 </sc-for>
               </div>
+              <div style="margin-top:12px;padding-top:10px;border-top:.5px solid rgba(255,255,255,.12)">
+                <div style="display:flex;align-items:baseline;gap:7px">
+                  <span style="font-size:12px;font-weight:800;color:#ffe9ac;letter-spacing:.04em">招待リンク</span>
+                  <span style="font-size:10px;color:rgba(255,255,255,.45)">1人1本・開くと自動で承認（使用済み {{ inviteUsedN }}件）</span>
+                </div>
+                <div style="display:flex;gap:7px;margin-top:8px">
+                  <input value="{{ inviteName }}" sc-camel-on-change="{{ onInviteName }}" maxlength="20" placeholder="招待する人の名前" enterkeyhint="done" style="flex:1;min-width:0;height:34px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);outline:none;color:#fff;font-size:16px;font-family:inherit">
+                  <button sc-camel-on-click="{{ inviteMake }}" style="flex:none;height:34px;padding:0 12px;border-radius:10px;border:1px solid rgba(240,198,74,.45);background:linear-gradient(180deg,rgba(240,198,74,.3),rgba(240,198,74,.12));color:#ffeaa8;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">作ってコピー</button>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:5px;margin-top:8px">
+                  <sc-for list="{{ inviteList }}" as="iv" hint-placeholder-count="1">
+                    <div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)">
+                      <span style="flex:1;min-width:0;font-size:12px;color:rgba(255,255,255,.8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ iv.label }}<span style="color:rgba(255,255,255,.4)">（未使用）</span></span>
+                      <button sc-camel-on-click="{{ iv.onCopy }}" style="flex:none;height:26px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:rgba(255,255,255,.7);font-size:11px;font-weight:700;font-family:inherit;cursor:pointer">リンクをコピー</button>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
             </section>
           </sc-if>
 
@@ -4954,7 +5007,7 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
           <sc-if value="{{ gateIsPending }}" hint-placeholder-val="{{ false }}">
             <div style="margin:0 0 12px;padding:12px 13px;border-radius:9px;border:1px solid rgba(203,156,66,.4);background:rgba(5,10,20,.55);text-align:left">
               <div style="font-size:13px;font-weight:800;color:#f3e3ac;letter-spacing:.04em">承認待ちです</div>
-              <p style="margin:6px 0 0;font-size:11.5px;line-height:1.75;color:#c4cbd8">このアプリは、招待されたメンバーだけが使えます。管理者が承認するまで、記録や「みんなの参戦予定」は使えません。承認されたら、下のボタンで確認してください。</p>
+              <p style="margin:6px 0 0;font-size:11.5px;line-height:1.75;color:#c4cbd8">このアプリは、招待されたメンバーだけが使えます。管理者が承認するまで、記録や「みんなの参戦予定」は使えません。承認されると、このアプリを開き直すだけで使えるようになります。</p>
             </div>
             <div style="display:flex;flex-direction:column;gap:9px;margin-bottom:10px">
               <button sc-camel-on-click="{{ gateRecheck }}" style="width:100%;padding:13px 12px;border-radius:6px;border:1px solid rgba(203,156,66,.6);font-weight:800;letter-spacing:.06em;font-size:13.5px;font-family:inherit;cursor:pointer;background:rgba(203,156,66,.16);color:#f3e3ac">{{ gateRecheckLabel }}</button>
@@ -5209,6 +5262,8 @@ class Component extends DCLogic {
       acct: false,
       access: null,
       members: null,
+      invites: null,
+      inviteName: "",
       membersBusy: false,
       legal: null
     };
@@ -5361,6 +5416,7 @@ class Component extends DCLogic {
       var n=rows.filter(function(m){ return !m.approved; }).length;
       if(announce && n>0) self.toast("承認待ちが"+n+"人います（マイページ）");
     });
+    VGSync.listInvites().then(function(r){ if(!r.error) self.setState({invites:r.rows}); });
   }
   /* みんなの参戦予定に出す内容：参戦状況（済・予定・検討中）と、移動・宿泊の計画。金額は含めない */
   buildSharedPlans(){
@@ -6607,6 +6663,11 @@ class Component extends DCLogic {
     window.addEventListener("orientationchange", this._fit);
     window.addEventListener("pageshow", this._fit);
     document.addEventListener("visibilitychange", this._fit);
+    this._accVis = function(){
+      if(document.visibilityState==="visible" && self0.state.gate==="pending" && window.VGSync) VGSync.checkAccess();
+    };
+    var self0=this;
+    document.addEventListener("visibilitychange", this._accVis);
     if(window.visualViewport){
       window.visualViewport.addEventListener("resize", this._fit);
       window.visualViewport.addEventListener("scroll", this._fit);
@@ -8689,7 +8750,7 @@ class Component extends DCLogic {
           else if(!a) self.setState({gateBusy:false, gateMsg:"確認できませんでした。通信状況をご確認ください。", gateMsgOk:false});
         });
       },
-      gateRecheckLabel: this.state.gateBusy ? "確認中…" : "承認されたか確認する",
+      gateRecheckLabel: this.state.gateBusy ? "確認中…" : "承認状況を更新",
       gateDelete: function(){
         self.haptic(14);
         if(!window.VGSync) return;
@@ -8702,6 +8763,27 @@ class Component extends DCLogic {
         });
       },
       acctIsAdmin: !!(this.state.access && this.state.access.admin),
+      inviteName: this.state.inviteName,
+      onInviteName: function(ev){ self.setState({inviteName:ev.target.value}); },
+      inviteMake: function(){
+        self.haptic(12);
+        if(!window.VGSync) return;
+        var label=(self.state.inviteName||"").trim();
+        if(!label){ self.toast("招待する人の名前を入れてください"); return; }
+        VGSync.createInvite(label).then(function(r){
+          if(r.error){ self.toast("作れませんでした"); return; }
+          self.setState({inviteName:""});
+          self.copyText("https://liff.line.me/"+VGSync.liffId+"?invite="+r.token);
+          self.loadMembers(false);
+        });
+      },
+      inviteList: (this.state.invites||[]).filter(function(v){ return !v.used_at; }).map(function(v){
+        return {
+          label: v.label || "（名前なし）",
+          onCopy: function(){ self.haptic(8); self.copyText("https://liff.line.me/"+VGSync.liffId+"?invite="+v.token); }
+        };
+      }),
+      inviteUsedN: (this.state.invites||[]).filter(function(v){ return !!v.used_at; }).length,
       memberPendingN: (this.state.members||[]).filter(function(m){ return !m.approved; }).length,
       memberList: (this.state.members||[]).map(function(m){
         var me = self.state.user && m.user_id===self.state.user.id;
