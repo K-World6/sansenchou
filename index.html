@@ -2402,9 +2402,13 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     if(!sb || !user) return Promise.resolve({error:"x"});
     return sb.rpc("set_member_team", {p_user:uid, p_team:team||null}).then(function(r){ return r.error ? {error:r.error.message} : {ok:true}; });
   }
+  function setMemberAlias(uid, alias){
+    if(!sb || !user) return Promise.resolve({error:"x"});
+    return sb.rpc("set_member_alias", {p_user:uid, p_alias:String(alias||"").slice(0,20)}).then(function(r){ return r.error ? {error:r.error.message} : {ok:true}; });
+  }
   function listMembers(){
     if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    return sb.from("profiles").select("user_id, display_name, approved, is_admin, team_id, updated_at").limit(1000).then(function(r){
+    return sb.from("profiles").select("user_id, display_name, alias, approved, is_admin, team_id, updated_at").limit(1000).then(function(r){
       if(r.error) return {error:r.error.message};
       return {rows:r.data||[]};
     });
@@ -2602,10 +2606,10 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
     return Promise.all([
       sb.from("shared_plans").select("user_id, match_id, status, plan").limit(5000),
-      sb.from("profiles").select("user_id, display_name, team_id").limit(1000)
+      sb.from("profiles").select("user_id, display_name, alias, team_id").limit(1000)
     ]).then(function(rs){
       if(rs[0].error) return {error:rs[0].error.message};
-      var names={}, teams={}; ((rs[1]&&rs[1].data)||[]).forEach(function(p){ names[p.user_id]=p.display_name; teams[p.user_id]=p.team_id||null; });
+      var names={}, teams={}; ((rs[1]&&rs[1].data)||[]).forEach(function(p){ names[p.user_id]=p.alias||p.display_name; teams[p.user_id]=p.team_id||null; });
       return {rows:rs[0].data||[], names:names, teams:teams, me:user.id};
     }).catch(function(e){ return {error:String(e&&e.message||e)}; });
   }
@@ -2618,7 +2622,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     setProfile: setProfile, pushShared: pushShared, fetchShared: fetchShared,
     checkAccess: checkAccess, listMembers: listMembers, setApproval: setApproval,
     createInvite: createInvite, listInvites: listInvites,
-    listTeams: listTeams, deleteTeam: deleteTeam, addTeam: addTeam, renameTeam: renameTeam, setMemberTeam: setMemberTeam,
+    listTeams: listTeams, deleteTeam: deleteTeam, addTeam: addTeam, renameTeam: renameTeam, setMemberTeam: setMemberTeam, setMemberAlias: setMemberAlias,
     isReadonly: function(){ return deviceRO; },
     lastSync: function(){ return parseInt(ls("vegalta-last-sync"),10)||0; },
     currentUser: function(){ return user ? {id:user.id, email:user.email} : null; },
@@ -4818,12 +4822,19 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
                 <sc-for list="{{ memberList }}" as="mb" hint-placeholder-count="2">
                   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)">
                     <div style="flex:1;min-width:0">
-                      <div style="font-size:12.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ mb.name }}</div>
+                      <div style="display:flex;align-items:center;gap:6px;min-width:0"><span style="font-size:12.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ mb.name }}</span><button sc-camel-on-click="{{ mb.onNameEdit }}" aria-label="名前を編集" style="flex:none;height:20px;padding:0 7px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(255,255,255,.62);font-size:10px;font-weight:700;font-family:inherit;cursor:pointer">編集</button></div>
+                      <div style="font-size:9.5px;color:rgba(255,255,255,.4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ mb.lineName }}</div>
                       <div style="font-size:10px;margin-top:1px;color:{{ mb.statFg }}">{{ mb.stat }}<span style="color:rgba(255,255,255,.55)"> {{ mb.note }}</span></div>
                     </div>
  <button sc-camel-on-click="{{ mb.onTeam }}" style="flex:none;height:30px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:rgba(255,255,255,.78);font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap">{{ mb.teamLbl }}</button>
                     <sc-if value="{{ mb.canAct }}" hint-placeholder-val="{{ true }}">
                       <button sc-camel-on-click="{{ mb.onAct }}" style="flex:none;height:30px;padding:0 14px;border-radius:10px;border:1px solid {{ mb.actBd }};background:{{ mb.actBg }};color:{{ mb.actFg }};font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">{{ mb.actLbl }}</button>
+                    </sc-if>
+                    <sc-if value="{{ mb.nameOpen }}" hint-placeholder-val="{{ false }}">
+                      <div style="flex:1 0 100%;display:flex;gap:7px">
+                        <input value="{{ mb.nameVal }}" sc-camel-on-change="{{ mb.onNameInput }}" maxlength="20" placeholder="表示名（空にするとLINE名に戻る）" enterkeyhint="done" style="flex:1;min-width:0;box-sizing:border-box;height:32px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);outline:none;color:#fff;font-size:16px;font-family:inherit">
+                        <button sc-camel-on-click="{{ mb.onNameSave }}" style="flex:none;height:32px;padding:0 12px;border-radius:10px;border:1px solid rgba(240,198,74,.45);background:linear-gradient(180deg,rgba(240,198,74,.3),rgba(240,198,74,.12));color:#ffeaa8;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">保存</button>
+                      </div>
                     </sc-if>
                     <sc-if value="{{ mb.teamOpen }}" hint-placeholder-val="{{ false }}">
                       <div style="flex:1 0 100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:2px">
@@ -5337,6 +5348,8 @@ class Component extends DCLogic {
       teamNew: "",
       teamDraft: {},
       memberTeamOpen: null,
+      nameEdit: null,
+      nameDraft: "",
       inviteTeam: null,
       teamView: null,
       membersBusy: false,
@@ -8945,7 +8958,20 @@ class Component extends DCLogic {
         var me = self.state.user && m.user_id===self.state.user.id;
         var ok = !!m.approved;
         return {
-          name: (m.display_name||"（名前未設定）") + (me?"（あなた）":"") + (m.is_admin?" ★":""),
+          name: (m.alias||m.display_name||(function(){ var iv=(self.state.invites||[]).filter(function(v){ return v.used_by===m.user_id; })[0]; return iv&&iv.label; })()||"（名前未設定）") + (me?"（あなた）":"") + (m.is_admin?" ★":""),
+          lineName: m.alias ? "LINE名：" + (m.display_name||"") : "",
+          nameOpen: self.state.nameEdit===m.user_id,
+          nameVal: self.state.nameDraft,
+          onNameEdit: function(){ self.haptic(8); self.setState(self.state.nameEdit===m.user_id ? {nameEdit:null} : {nameEdit:m.user_id, nameDraft:(m.alias||m.display_name||""), memberTeamOpen:null}); },
+          onNameInput: function(ev){ self.setState({nameDraft:ev.target.value}); },
+          onNameSave: function(){
+            self.haptic(10);
+            VGSync.setMemberAlias(m.user_id, self.state.nameDraft).then(function(r){
+              if(r.error){ self.toast("変更できませんでした"); return; }
+              self.setState({nameEdit:null});
+              self.toast("名前を変更しました"); self.loadMembers(false);
+            });
+          },
           teamLbl: (function(){ var t=(self.state.teams||[]).filter(function(x){ return x.id===m.team_id; })[0]; return t ? t.name : "チームなし"; })(),
           teamOpen: self.state.memberTeamOpen===m.user_id,
           teamOpts: [{id:null,name:"チームなし"}].concat(self.state.teams||[]).map(function(t){
@@ -8957,11 +8983,11 @@ class Component extends DCLogic {
                 VGSync.setMemberTeam(m.user_id, t.id).then(function(r){
                   if(r.error){ self.toast("変更できませんでした"); return; }
                   self.setState({memberTeamOpen:null});
-                  self.toast((m.display_name||"メンバー")+" を "+t.name+" にしました"); self.loadMembers(false);
+                  self.toast((m.alias||m.display_name||"メンバー")+" を "+t.name+" にしました"); self.loadMembers(false);
                 });
               }};
           }),
-          onTeam: function(){ self.haptic(8); self.setState({memberTeamOpen: self.state.memberTeamOpen===m.user_id ? null : m.user_id}); },
+          onTeam: function(){ self.haptic(8); self.setState({nameEdit:null, memberTeamOpen: self.state.memberTeamOpen===m.user_id ? null : m.user_id}); },
           note: (function(){ var iv=(self.state.invites||[]).filter(function(v){ return v.used_by===m.user_id; })[0]; return iv ? "招待：" + (iv.label||"") : ""; })(),
           stat: ok ? "利用中" : "停止中",
           statFg: ok ? "rgba(255,255,255,.5)" : "#ffe9ac",
@@ -8972,7 +8998,7 @@ class Component extends DCLogic {
           actFg: ok ? "rgba(255,255,255,.7)" : "#ffeaa8",
           onAct: function(){
             self.haptic(12);
-            if(ok && !window.confirm((m.display_name||"このメンバー")+" さんを停止します。記録は残りますが、使えなくなります。よろしいですか？")) return;
+            if(ok && !window.confirm((m.alias||m.display_name||"このメンバー")+" さんを停止します。記録は残りますが、使えなくなります。よろしいですか？")) return;
             VGSync.setApproval(m.user_id, !ok).then(function(r){
               if(r.error){ self.toast("変更できませんでした"); return; }
               self.toast(ok ? "停止しました" : "再開しました");
