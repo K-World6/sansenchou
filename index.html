@@ -2394,6 +2394,10 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     if(!sb || !user) return Promise.resolve({error:"x"});
     return sb.from("teams").update({name:String(name).slice(0,20)}).eq("id",id).then(function(r){ return r.error ? {error:r.error.message} : {ok:true}; });
   }
+  function deleteTeam(id){
+    if(!sb || !user) return Promise.resolve({error:"x"});
+    return sb.from("teams").delete().eq("id",id).then(function(r){ return r.error ? {error:r.error.message} : {ok:true}; });
+  }
   function setMemberTeam(uid, team){
     if(!sb || !user) return Promise.resolve({error:"x"});
     return sb.rpc("set_member_team", {p_user:uid, p_team:team||null}).then(function(r){ return r.error ? {error:r.error.message} : {ok:true}; });
@@ -2614,7 +2618,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     setProfile: setProfile, pushShared: pushShared, fetchShared: fetchShared,
     checkAccess: checkAccess, listMembers: listMembers, setApproval: setApproval,
     createInvite: createInvite, listInvites: listInvites,
-    listTeams: listTeams, addTeam: addTeam, renameTeam: renameTeam, setMemberTeam: setMemberTeam,
+    listTeams: listTeams, deleteTeam: deleteTeam, addTeam: addTeam, renameTeam: renameTeam, setMemberTeam: setMemberTeam,
     isReadonly: function(){ return deviceRO; },
     lastSync: function(){ return parseInt(ls("vegalta-last-sync"),10)||0; },
     currentUser: function(){ return user ? {id:user.id, email:user.email} : null; },
@@ -3700,7 +3704,8 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
 .vg-next{position:absolute;inset:0;border-radius:13px;pointer-events:none;z-index:2;box-shadow:inset 0 0 0 1.6px rgba(246,208,102,1),inset 0 0 20px rgba(246,208,102,.5),0 0 10px rgba(246,208,102,.35);animation:vgNext 2.2s ease-in-out infinite;will-change:opacity}
 .vg-gtitle{background-image:linear-gradient(172deg,transparent 40%,rgba(255,252,235,.9) 50%,transparent 60%),linear-gradient(155deg,#f6e3a6 0%,#e1bf70 30%,#cb9c42 60%,#8a6b2a 100%) !important;background-size:100% 260%,100% 100% !important;background-repeat:no-repeat !important;animation:gtIn .9s cubic-bezier(.22,.9,.3,1) both .1s,vgShineV 4.4s ease-in-out 1.2s infinite !important}
 .vg-ttl{display:inline-block;text-shadow:none;color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(105deg,transparent 36%,rgba(255,252,235,1) 50%,transparent 64%),linear-gradient(#f6d066,#f6d066);background-size:260% 100%,100% 100%;background-repeat:no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.95));animation:vgShine 4.2s ease-in-out .8s infinite}
-html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-next,html.vg-typing .vg-ttl,html.vg-typing .vg-shineHost,html.vg-typing .vg-gtitle{animation-play-state:paused !important}
+html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-next,html.vg-typing .vg-ttl,html.vg-typing .vg-shineHost,html.vg-typing .vg-gtitle,
+html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scrolling .vg-next,html.vg-scrolling .vg-ttl,html.vg-scrolling .vg-shineHost,html.vg-scrolling .vg-gtitle{animation-play-state:paused !important}
 /* LINEアプリ内で開いたとき、LINEの上部バーと見出しパネルが被らないよう少し下げる */
 @media (max-width:699px){html.vg-inline .vg-shell > header{top:calc(env(safe-area-inset-top, 0px) + 9px) !important}}
 @media (prefers-reduced-motion:reduce){
@@ -4802,7 +4807,7 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
               </div>
               <div style="display:flex;flex-direction:column;gap:6px;margin-top:9px">
                 <sc-for list="{{ memberList }}" as="mb" hint-placeholder-count="2">
-                  <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)">
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)">
                     <div style="flex:1;min-width:0">
                       <div style="font-size:12.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ mb.name }}</div>
                       <div style="font-size:10px;margin-top:1px;color:{{ mb.statFg }}">{{ mb.stat }}<span style="color:rgba(255,255,255,.55)"> {{ mb.note }}</span></div>
@@ -4811,18 +4816,26 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
                     <sc-if value="{{ mb.canAct }}" hint-placeholder-val="{{ true }}">
                       <button sc-camel-on-click="{{ mb.onAct }}" style="flex:none;height:30px;padding:0 14px;border-radius:10px;border:1px solid {{ mb.actBd }};background:{{ mb.actBg }};color:{{ mb.actFg }};font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">{{ mb.actLbl }}</button>
                     </sc-if>
+                    <sc-if value="{{ mb.teamOpen }}" hint-placeholder-val="{{ false }}">
+                      <div style="flex:1 0 100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:2px">
+                        <sc-for list="{{ mb.teamOpts }}" as="to" hint-placeholder-count="3">
+                          <button sc-camel-on-click="{{ to.onTap }}" style="height:28px;padding:0 12px;border-radius:999px;border:1px solid {{ to.bd }};background:{{ to.bg }};color:{{ to.fg }};font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer">{{ to.name }}</button>
+                        </sc-for>
+                      </div>
+                    </sc-if>
                   </div>
                 </sc-for>
               </div>
               <div style="margin-top:12px;padding-top:10px;border-top:.5px solid rgba(255,255,255,.12)">
                 <div style="display:flex;align-items:baseline;gap:7px">
                   <span style="font-size:12px;font-weight:800;color:#ffe9ac;letter-spacing:.04em">チーム</span>
-                  <span style="font-size:10px;color:rgba(255,255,255,.45)">名前を書き換えて「保存」。メンバー横のボタンで所属を切り替え</span>
+                  <span style="font-size:10px;color:rgba(255,255,255,.45)">名前を書き換えて「保存」。メンバー横のチーム名を押して所属を選択</span>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:5px;margin-top:8px">
                   <sc-for list="{{ teamEdit }}" as="te" hint-placeholder-count="1">
                     <div style="display:flex;gap:7px">
                       <input value="{{ te.name }}" sc-camel-on-change="{{ te.onName }}" maxlength="20" enterkeyhint="done" style="flex:1;min-width:0;box-sizing:border-box;height:32px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);outline:none;color:#fff;font-size:16px;font-family:inherit">
+ <button sc-camel-on-click="{{ te.onDel }}" aria-label="チームを削除" style="flex:none;height:32px;padding:0 10px;border-radius:10px;border:1px solid rgba(192,87,79,.32);background:transparent;color:rgba(210,140,134,.85);font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap">削除</button>
                       <button sc-camel-on-click="{{ te.onSave }}" style="flex:none;height:32px;padding:0 12px;border-radius:10px;border:1px solid {{ te.saveBd }};background:{{ te.saveBg }};color:{{ te.saveFg }};font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">保存</button>
                     </div>
                   </sc-for>
@@ -5314,6 +5327,7 @@ class Component extends DCLogic {
       teams: null,
       teamNew: "",
       teamDraft: {},
+      memberTeamOpen: null,
       inviteTeam: null,
       teamView: null,
       membersBusy: false,
@@ -5459,8 +5473,9 @@ class Component extends DCLogic {
     VGSync.listTeams().then(function(rt){
       if(rt.error) return;
       var st0=self.state, patch={teams:rt.rows};
-      if(!st0.inviteTeam && rt.rows[0]) patch.inviteTeam=rt.rows[0].id;
-      if(!st0.teamView && rt.rows[0]) patch.teamView=rt.rows[0].id;
+      var ids=rt.rows.map(function(x){ return x.id; });
+      if((!st0.inviteTeam || ids.indexOf(st0.inviteTeam)<0) && rt.rows[0]) patch.inviteTeam=rt.rows[0].id;
+      if((!st0.teamView || ids.indexOf(st0.teamView)<0) && rt.rows[0]) patch.teamView=rt.rows[0].id;
       self.setState(patch);
     });
     VGSync.listInvites().then(function(ri){
@@ -6449,6 +6464,13 @@ class Component extends DCLogic {
     };
     this._fx = function(){ if(!raf) raf=requestAnimationFrame(apply); };
     m.addEventListener("scroll", this._fx, {passive:true});
+    /* スクロール中は常時アニメを止める（再描画が重なって指に追従しにくくなるのを防ぐ。止まるのは動いている間だけ） */
+    var scT=0, scOn=false, root0=document.documentElement;
+    m.addEventListener("scroll", function(){
+      if(!scOn){ scOn=true; root0.classList.add("vg-scrolling"); }
+      clearTimeout(scT);
+      scT=setTimeout(function(){ scOn=false; root0.classList.remove("vg-scrolling"); }, 160);
+    }, {passive:true});
     apply();
   }
 
@@ -8856,6 +8878,19 @@ class Component extends DCLogic {
             var d=Object.assign({}, self.state.teamDraft||{}); d[t.id]=ev.target.value;
             self.setState({teamDraft:d});
           },
+          onDel:function(){
+            self.haptic(14);
+            var n=(self.state.members||[]).filter(function(m){ return m.team_id===t.id; }).length;
+            if(!window.confirm("「"+t.name+"」を削除します。所属していた"+n+"人は「チームなし」になります。よろしいですか？")) return;
+            VGSync.deleteTeam(t.id).then(function(r){
+              if(r.error){ self.toast("削除できませんでした"); return; }
+              var patch={};
+              if(self.state.inviteTeam===t.id) patch.inviteTeam=null;
+              if(self.state.teamView===t.id) patch.teamView=null;
+              self.setState(patch);
+              self.toast("チームを削除しました"); self.loadMembers(false);
+            });
+          },
           onSave:function(){
             var v=String(((self.state.teamDraft||{})[t.id])||"").trim();
             if(!v || v===t.name) return;
@@ -8903,13 +8938,21 @@ class Component extends DCLogic {
         return {
           name: (m.display_name||"（名前未設定）") + (me?"（あなた）":"") + (m.is_admin?" ★":""),
           teamLbl: (function(){ var t=(self.state.teams||[]).filter(function(x){ return x.id===m.team_id; })[0]; return t ? t.name : "チームなし"; })(),
-          onTeam: function(){
-            var ts=self.state.teams||[]; if(!ts.length) return;
-            self.haptic(8);
-            var i=-1; ts.forEach(function(x,k){ if(x.id===m.team_id) i=k; });
-            var nx=ts[(i+1)%ts.length];
-            VGSync.setMemberTeam(m.user_id, nx.id).then(function(r){ if(r.error){ self.toast("変更できませんでした"); return; } self.toast((m.display_name||"メンバー")+" を "+nx.name+" にしました"); self.loadMembers(false); });
-          },
+          teamOpen: self.state.memberTeamOpen===m.user_id,
+          teamOpts: [{id:null,name:"チームなし"}].concat(self.state.teams||[]).map(function(t){
+            var on=(t.id||null)===(m.team_id||null);
+            return {name:t.name, bg:on?"rgba(240,198,74,.22)":"rgba(255,255,255,.06)", fg:on?"#ffeaa8":"rgba(255,255,255,.7)", bd:on?"rgba(240,198,74,.45)":"rgba(255,255,255,.12)",
+              onTap:function(){
+                self.haptic(8);
+                if(on){ self.setState({memberTeamOpen:null}); return; }
+                VGSync.setMemberTeam(m.user_id, t.id).then(function(r){
+                  if(r.error){ self.toast("変更できませんでした"); return; }
+                  self.setState({memberTeamOpen:null});
+                  self.toast((m.display_name||"メンバー")+" を "+t.name+" にしました"); self.loadMembers(false);
+                });
+              }};
+          }),
+          onTeam: function(){ self.haptic(8); self.setState({memberTeamOpen: self.state.memberTeamOpen===m.user_id ? null : m.user_id}); },
           note: (function(){ var iv=(self.state.invites||[]).filter(function(v){ return v.used_by===m.user_id; })[0]; return iv ? "招待：" + (iv.label||"") : ""; })(),
           stat: ok ? "利用中" : "停止中",
           statFg: ok ? "rgba(255,255,255,.5)" : "#ffe9ac",
