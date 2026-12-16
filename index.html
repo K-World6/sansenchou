@@ -4817,11 +4817,14 @@ html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-n
               <div style="margin-top:12px;padding-top:10px;border-top:.5px solid rgba(255,255,255,.12)">
                 <div style="display:flex;align-items:baseline;gap:7px">
                   <span style="font-size:12px;font-weight:800;color:#ffe9ac;letter-spacing:.04em">チーム</span>
-                  <span style="font-size:10px;color:rgba(255,255,255,.45)">名前は直接書き換えられます。メンバー横のボタンで所属を切り替え</span>
+                  <span style="font-size:10px;color:rgba(255,255,255,.45)">名前を書き換えて「保存」。メンバー横のボタンで所属を切り替え</span>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:5px;margin-top:8px">
                   <sc-for list="{{ teamEdit }}" as="te" hint-placeholder-count="1">
-                    <input value="{{ te.name }}" sc-camel-on-change="{{ te.onName }}" maxlength="20" enterkeyhint="done" style="width:100%;box-sizing:border-box;height:32px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);outline:none;color:#fff;font-size:16px;font-family:inherit">
+                    <div style="display:flex;gap:7px">
+                      <input value="{{ te.name }}" sc-camel-on-change="{{ te.onName }}" maxlength="20" enterkeyhint="done" style="flex:1;min-width:0;box-sizing:border-box;height:32px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);outline:none;color:#fff;font-size:16px;font-family:inherit">
+                      <button sc-camel-on-click="{{ te.onSave }}" style="flex:none;height:32px;padding:0 12px;border-radius:10px;border:1px solid {{ te.saveBd }};background:{{ te.saveBg }};color:{{ te.saveFg }};font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">保存</button>
+                    </div>
                   </sc-for>
                 </div>
                 <div style="display:flex;gap:7px;margin-top:7px">
@@ -5310,6 +5313,7 @@ class Component extends DCLogic {
       inviteName: "",
       teams: null,
       teamNew: "",
+      teamDraft: {},
       inviteTeam: null,
       teamView: null,
       membersBusy: false,
@@ -8841,10 +8845,27 @@ class Component extends DCLogic {
           onTap:function(){ self.haptic(8); self.setState({inviteTeam:t.id}); }};
       }),
       teamEdit: (this.state.teams||[]).map(function(t){
-        return {id:t.id, name:t.name,
+        var dr=(self.state.teamDraft||{})[t.id];
+        var val=(dr==null) ? t.name : dr;
+        var dirty=(dr!=null && String(dr).trim()!=="" && String(dr).trim()!==t.name);
+        return {id:t.id, name:val,
+          saveBg: dirty ? "linear-gradient(180deg,rgba(240,198,74,.3),rgba(240,198,74,.12))" : "rgba(255,255,255,.05)",
+          saveFg: dirty ? "#ffeaa8" : "rgba(255,255,255,.35)",
+          saveBd: dirty ? "rgba(240,198,74,.45)" : "rgba(255,255,255,.1)",
           onName:function(ev){
-            var v=(ev.target.value||"").trim(); if(!v||v===t.name) return;
-            VGSync.renameTeam(t.id, v).then(function(r){ if(r.error){ self.toast("変更できませんでした"); return; } self.toast("チーム名を変更しました"); self.loadMembers(false); });
+            var d=Object.assign({}, self.state.teamDraft||{}); d[t.id]=ev.target.value;
+            self.setState({teamDraft:d});
+          },
+          onSave:function(){
+            var v=String(((self.state.teamDraft||{})[t.id])||"").trim();
+            if(!v || v===t.name) return;
+            self.haptic(10);
+            VGSync.renameTeam(t.id, v).then(function(r){
+              if(r.error){ self.toast("変更できませんでした"); return; }
+              var d=Object.assign({}, self.state.teamDraft||{}); delete d[t.id];
+              self.setState({teamDraft:d});
+              self.toast("チーム名を変更しました"); self.loadMembers(false);
+            });
           }};
       }),
       teamNew: this.state.teamNew,
