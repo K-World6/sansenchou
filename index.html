@@ -4984,6 +4984,30 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
     </div>
   </sc-if>
 
+  <sc-if value="{{ delAskOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,8,16,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)" role="alertdialog" aria-modal="true" aria-label="アカウント削除の確認">
+      <div style="width:100%;max-width:360px;max-height:100%;overflow-y:auto;box-sizing:border-box;padding:18px 18px 16px;border-radius:18px;background:linear-gradient(180deg,rgba(30,42,66,.98),rgba(16,24,42,.99));border:1px solid rgba(255,255,255,.2);box-shadow:0 20px 50px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.16)">
+        <div style="font-size:16px;font-weight:800;color:#fff;letter-spacing:.02em">アカウントを削除しますか？</div>
+        <p style="margin:8px 0 0;font-size:12px;line-height:1.75;color:rgba(255,255,255,.82)">削除すると、次のデータがすべて消えます。<b style="color:#ffb3aa">元に戻すことはできません。</b></p>
+        <ul style="margin:8px 0 0;padding-left:18px;font-size:12px;line-height:1.8;color:rgba(255,255,255,.82)">
+          <li>クラウドに保存した参戦記録・移動や宿泊の計画・費用</li>
+          <li>表示名と、LINEとの連携</li>
+          <li>この端末に保存されている全シーズンの記録</li>
+          <li>「みんなの参戦予定」に出ている自分の予定</li>
+        </ul>
+        <p style="margin:8px 0 0;font-size:11.5px;line-height:1.7;color:rgba(255,255,255,.62)">もう一度使うには新しい招待リンクが必要で、記録は空から始まります。</p>
+        <button sc-camel-on-click="{{ delToggle }}" role="checkbox" aria-checked="{{ delAgreeOn }}" style="width:100%;margin-top:14px;padding:10px 10px;display:flex;align-items:center;gap:10px;text-align:left;border-radius:11px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:#fff;font-size:12.5px;font-weight:700;line-height:1.5;font-family:inherit;cursor:pointer">
+          <span style="flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid {{ delBoxBd }};background:{{ delBoxBg }};display:grid;place-items:center;color:#2a1d00;font-size:14px;font-weight:800">{{ delMark }}</span>
+          <span>上記を理解したうえで、すべてのデータの削除に同意します</span>
+        </button>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button sc-camel-on-click="{{ delCancel }}" style="flex:1;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.09);color:#fff;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer">キャンセル</button>
+          <button sc-camel-on-click="{{ delGo }}" style="flex:1;height:44px;border-radius:12px;border:1px solid rgba(214,104,94,.7);background:linear-gradient(180deg,#b9473f,#8f2f29);color:#fff;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;opacity:{{ delGoOp }}">削除する</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
   <sc-if value="{{ legalOpen }}" hint-placeholder-val="{{ false }}">
     <div class="vg-modal vg-modal-legal" style="position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(16,26,44,.97),rgba(8,14,26,.985));backdrop-filter:blur(37px) saturate(190%);-webkit-backdrop-filter:blur(37px) saturate(190%);animation:sheetUp .42s cubic-bezier(.32,.72,0,1) both">
       <div style="flex:none;display:flex;align-items:center;gap:10px;padding:54px 14px 11px;border-bottom:.5px solid rgba(255,255,255,.12)">
@@ -5421,7 +5445,9 @@ class Component extends DCLogic {
       inviteTeam: null,
       teamView: null,
       membersBusy: false,
-      legal: null
+      legal: null,
+      delAsk: false,
+      delAgree: false
     };
   }
 
@@ -8972,16 +8998,29 @@ class Component extends DCLogic {
           self.toast("同期しました");
         }).catch(function(){ self.toast("同期できませんでした"); });
       },
+      /* アカウント削除：確認シートを出し、内容を読んで同意のチェックを入れた時だけ削除できる */
       acctDelete: function(){
         self.haptic(14);
         if(!window.VGSync) return;
-        if(!window.confirm("アカウントと、クラウド・この端末に保存された全ての参戦記録を削除します。\n元に戻せません。よろしいですか？")) return;
+        self.setState({delAsk:true, delAgree:false});
+      },
+      delAskOpen: !!this.state.delAsk,
+      delAgreeOn: !!this.state.delAgree,
+      delCancel: function(){ self.haptic(6); self.setState({delAsk:false, delAgree:false}); },
+      delToggle: function(){ self.haptic(8); self.setState({delAgree: !self.state.delAgree}); },
+      delBoxBg: this.state.delAgree ? "linear-gradient(180deg,#f3d27a,#d9a83a)" : "rgba(255,255,255,.06)",
+      delBoxBd: this.state.delAgree ? "rgba(255,226,150,.8)" : "rgba(255,255,255,.34)",
+      delGoOp: this.state.delAgree ? "1" : ".35",
+      delMark: this.state.delAgree ? "✓" : "",
+      delGo: function(){
+        if(!self.state.delAgree || !window.VGSync) return;
+        self.haptic(14);
         VGSync.deleteAccount().then(function(err){
-          if(err){ self.toast("削除できませんでした："+err); return; }
+          if(err){ self.setState({delAsk:false, delAgree:false}); self.toast("削除できませんでした："+err); return; }
           self._sharedAt=0;
           self.lsSet("vegalta-mode","local");
           try{ localStorage.removeItem("vegalta-line-name"); }catch(e){}
-          self.setState({user:null, acct:false, shared:null, lineName:"", rec:{}, gate:"pick"});
+          self.setState({delAsk:false, delAgree:false, user:null, acct:false, shared:null, lineName:"", rec:{}, gate:"pick"});
           self.toast("アカウントを削除しました");
         });
       },
