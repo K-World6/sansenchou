@@ -4152,6 +4152,39 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
       </article>
     </sc-for>
 
+    <sc-if value="{{ bulkOn }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:4px;padding:2px 0 6px">
+        <sc-for list="{{ bulkRows }}" as="bk" hint-placeholder-count="6">
+          <div style="flex:none;position:relative;display:flex;flex-direction:column;gap:3px;padding:5px 7px 5px 10px;border-radius:10px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)">
+            <span style="position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:2px;background:{{ bk.bar }}"></span>
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;height:26px">
+              <span style="flex:none;width:54px;font-size:12px;font-weight:800;color:{{ bk.dateInk }};font-variant-numeric:tabular-nums;white-space:nowrap">{{ bk.date }}</span>
+              <sc-if value="{{ bk.hasCrest }}" hint-placeholder-val="{{ false }}">
+                <span role="img" aria-label="{{ bk.crestLabel }}" style="flex:none;width:22px;height:20px;background-image:{{ bk.crestBg }};background-size:{{ bk.crestSize }};background-position:center;background-repeat:no-repeat"></span>
+              </sc-if>
+              <span style="flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ bk.opp }}</span>
+              <span style="flex:none;font-size:11px;font-weight:800;color:{{ bk.scoreInk }};font-variant-numeric:tabular-nums">{{ bk.score }}</span>
+              <span style="flex:none;font-size:9.5px;color:rgba(255,255,255,.45)">{{ bk.extra }}</span>
+              <div style="flex:none;display:flex;gap:3px">
+                <sc-for list="{{ bk.stats }}" as="sb" hint-placeholder-count="4">
+                  <button sc-camel-on-click="{{ sb.onTap }}" aria-label="{{ sb.label }}" style="width:27px;height:26px;padding:0;border-radius:8px;border:1px solid {{ sb.bd }};background:{{ sb.bg }};color:{{ sb.fg }};font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer">{{ sb.glyph }}</button>
+                </sc-for>
+              </div>
+            </div>
+            <div style="display:flex;gap:4px">
+              <input value="{{ bk.mv }}" sc-camel-on-change="{{ bk.onMv }}" placeholder="移動メモ" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit">
+              <input value="{{ bk.st }}" sc-camel-on-change="{{ bk.onSt }}" placeholder="宿泊メモ" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit">
+            </div>
+            <div style="display:flex;gap:4px">
+              <sc-for list="{{ bk.costs }}" as="cs" hint-placeholder-count="3">
+                <input value="{{ cs.value }}" sc-camel-on-change="{{ cs.onInput }}" inputmode="numeric" maxlength="8" placeholder="{{ cs.ph }}" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit;font-variant-numeric:tabular-nums">
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
     <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
       <p style="margin:48px 0;text-align:center;font-size:13px;color:rgba(255,255,255,.4)">該当する試合がありません。</p>
     </sc-if>
@@ -4669,6 +4702,8 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
 
   <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
   <div class="vg-home-actions" style="position:absolute;right:10px;bottom:calc(74px + var(--dockb, env(safe-area-inset-bottom, 0px)));z-index:37;display:flex;flex-direction:row;align-items:center;gap:8px">
+    <button sc-camel-on-click="{{ toggleBulk }}" style="height:44px;padding:0 14px;min-width:96px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:{{ bulkBtnBg }};backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.5),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 0 0 0 .5px rgba(255,255,255,.14),0 10px 22px -12px rgba(0,0,0,.7);border:0;color:{{ bulkBtnFg }};font-size:12px;font-weight:700;font-family:inherit;white-space:nowrap;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1)" style-active="transform:scale(.96);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ bulkBtnLabel }}</button>
+    <sc-if value="{{ bulkOff }}" hint-placeholder-val="{{ true }}">
     <button sc-camel-on-click="{{ toggleAll }}" style="height:44px;padding:0 14px;min-width:118px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.09);backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 .5px 0 rgba(255,255,255,.34),inset 0 0 0 .5px rgba(255,255,255,.14),0 10px 22px -12px rgba(0,0,0,.7);border:0;color:rgba(255,255,255,.92);font-size:12px;font-weight:700;font-family:inherit;white-space:nowrap;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.96);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ bulkLabel }}</button>
     <button sc-camel-on-click="{{ jumpTop }}" aria-label="一番上へ" style="width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.09);backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 1px 0 rgba(255,255,255,.3);color:rgba(255,255,255,.8);cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.94);transition:transform .09s cubic-bezier(.32,.72,0,1)">
       <svg width="17" height="17" sc-camel-view-box="0 0 24 24" fill="none"><path d="M5 14.5 12 8l7 6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
@@ -4676,6 +4711,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
     <button sc-camel-on-click="{{ jumpBottom }}" aria-label="一番下へ" style="width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.09);backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 1px 0 rgba(255,255,255,.3);color:rgba(255,255,255,.8);cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.94);transition:transform .09s cubic-bezier(.32,.72,0,1)">
       <svg width="17" height="17" sc-camel-view-box="0 0 24 24" fill="none"><path d="M5 9.5 12 16l7-6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
     </button>
+    </sc-if>
   </div>
   </sc-if>
 
@@ -5364,6 +5400,7 @@ class Component extends DCLogic {
       teamNew: "",
       teamDraft: {},
       memberTeamOpen: null,
+      bulk: false,
       nameEdit: null,
       nameDraft: "",
       inviteTeam: null,
@@ -8657,6 +8694,58 @@ class Component extends DCLogic {
 
     var allExp = list.length>0 && list.every(function(m){ return self.state.exp[m.id]; });
 
+    /* 一括編集：全試合を1行ずつ詰めて並べ、その場で状況・移動・宿泊・費用を入力する */
+    var bulkRows = !this.state.bulk ? [] : list.map(function(m){
+      var r = rec[m.id]||{};
+      var oc = showScores ? self.outcome(m) : null;
+      var cf = self.crestFor(m);
+      var pls = self.planSorted(r);
+      var mvP = pls.filter(function(p){ return p.mv; })[0];
+      var stP = pls.filter(function(p){ return p.st; })[0];
+      var mvTxt = mvP ? ((mvP.n||"") || (mvP.t||[]).filter(function(q){ return q!=="未定"; }).join("・")) : "";
+      var used = (mvP?1:0) + ((stP && stP!==mvP)?1:0);
+      var more = pls.length - used;
+      var dow = String(m.dow).split("・")[0];
+      function mk(flag, key, v){
+        self.setPlan(m.id, function(list){
+          var t = list.filter(function(p){ return p[flag]; })[0];
+          if(t){ t[key]=v; if(key==="n") t.t=[]; if(!v && !t.mv !== !t.st && !t.n && !t.h && !(t.t&&t.t.length)) return list.filter(function(p){ return p!==t; }); }
+          else if(v){ var np={id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), o:0, mv:flag==="mv", st:flag==="st", t:[], n:"", h:""}; np[key]=v; list.push(np); }
+          return list;
+        });
+      }
+      return {
+        id: m.id,
+        bar: m.home ? "#d9a83a" : "#5f8fd6",
+        date: m.date+"("+dow+")",
+        dateInk: self.dateTone(m),
+        hasCrest: cf.has, crestBg: cf.bg, crestSize: cf.size||"contain", crestLabel: cf.label,
+        opp: m.opp,
+        score: oc ? (m.result.gf+"-"+m.result.ga) : "",
+        scoreInk: oc==="win" ? "#ffd76a" : (oc==="lose" ? "#ff8f84" : "#c9d6e6"),
+        extra: more>0 ? ("計画+"+more) : "",
+        stats: self.ORDER.map(function(k){
+          var on = r.s===k, c = self.STATUS_COLOR[k];
+          return {
+            label: self.STATUS_LABEL[k], glyph: self.STATUS_GLYPH[k],
+            bg: on ? ("linear-gradient(180deg,"+self.mixHex(c,"#ffffff",.60)+","+self.mixHex(c,"#ffffff",.44)+")") : "rgba(255,255,255,.05)",
+            fg: on ? self.mixHex(c,"#0a1018",.80) : "rgba(255,255,255,.6)",
+            bd: on ? self.mixHex(c,"#ffffff",.30) : "rgba(255,255,255,.12)",
+            onTap: function(){ self.haptic(on ? 6 : 10); self.setField(m.id, function(cur){ return {s: cur.s===k ? "" : k}; }); }
+          };
+        }),
+        mv: mvTxt, st: stP ? (stP.h||"") : "",
+        onMv: function(ev){ mk("mv","n",ev.target.value); },
+        onSt: function(ev){ mk("st","h",ev.target.value); },
+        costs: [["ct","移動費"],["cl","宿泊費"],["co","その他費"]].map(function(cf2){
+          return {
+            ph: cf2[1], value: (r[cf2[0]]==null) ? "" : String(r[cf2[0]]),
+            onInput: function(ev){ var patch={}; patch[cf2[0]] = ev.target.value.replace(/[^0-9]/g,"").slice(0,8); self.setField(m.id, patch); }
+          };
+        })
+      };
+    });
+
     /* シート */
     var filterChips = this.filterOptions(all).map(function(f){
       var on = f[0]===self.state.filter;
@@ -8759,7 +8848,14 @@ class Component extends DCLogic {
     var titles = {dash:"成績サマリー", cal:"カレンダー", map:"参戦マップ", cost:"支出管理", wall:"壁紙生成", comm:"コミュニティ", home:"今週の予定"};
 
     var out = {
-      rows: rows,
+      rows: this.state.bulk ? [] : rows,
+      bulkOn: !!this.state.bulk && tb==="home",
+      bulkOff: !this.state.bulk,
+      bulkRows: bulkRows,
+      bulkBtnLabel: this.state.bulk ? "編集を終える" : "一括編集",
+      bulkBtnBg: this.state.bulk ? "linear-gradient(180deg,rgba(240,198,74,.42),rgba(240,198,74,.2))" : "rgba(255,255,255,.09)",
+      bulkBtnFg: this.state.bulk ? "#fff1c2" : "rgba(255,255,255,.92)",
+      toggleBulk: function(){ self.haptic(10); self.setState({bulk:!self.state.bulk, exp:{}}); if(self.scrollRef.current) self.scrollRef.current.scrollTop=0; },
       isHome: tb==="home",
       isDash: tb==="dash",
       isCal: tb==="cal",
