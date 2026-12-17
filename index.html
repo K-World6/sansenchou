@@ -4863,6 +4863,9 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
               </div>
               <div style="display:flex;flex-direction:column;gap:8px;margin-top:9px">
                 <button sc-camel-on-click="{{ acctSyncNow }}" style="width:100%;height:52px;border-radius:15px;border:1px solid rgba(240,198,74,.4);background:linear-gradient(180deg,rgba(240,198,74,.26),rgba(240,198,74,.1));color:#ffeaa8;font-size:15px;font-weight:800;letter-spacing:.02em;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.975);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ acctSyncLabel }}</button>
+                <sc-if value="{{ inLineApp }}" hint-placeholder-val="{{ false }}">
+                  <button sc-camel-on-click="{{ openInBrowser }}" style="width:100%;min-height:52px;padding:8px 12px;border-radius:15px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;line-height:1.4">Safariで開く<span style="display:block;font-size:10.5px;font-weight:600;color:rgba(255,255,255,.6)">開いたあと、共有ボタンから「ホーム画面に追加」できます</span></button>
+                </sc-if>
               </div>
               <button sc-camel-on-click="{{ acctDelete }}" style="height:30px;margin:14px auto 0;padding:0 12px;display:block;border-radius:9px;border:1px solid rgba(192,87,79,.32);background:transparent;color:rgba(210,140,134,.82);font-size:10.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">アカウントと全記録を削除</button>
             </sc-if>
@@ -8999,6 +9002,13 @@ class Component extends DCLogic {
         }).catch(function(){ self.toast("同期できませんでした"); });
       },
       /* アカウント削除：確認シートを出し、内容を読んで同意のチェックを入れた時だけ削除できる */
+      inLineApp: /Line\//i.test(navigator.userAgent||""),
+      openInBrowser: function(){
+        self.haptic(8);
+        var url = location.href.split("#")[0].split("?")[0];
+        try{ if(window.liff && window.liff.openWindow){ window.liff.openWindow({url:url, external:true}); return; } }catch(e){}
+        window.open(url, "_blank");
+      },
       acctDelete: function(){
         self.haptic(14);
         if(!window.VGSync) return;
