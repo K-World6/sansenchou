@@ -4189,16 +4189,20 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
                   <button sc-camel-on-click="{{ pl.onPrev }}" aria-label="前の日へ" style="flex:none;width:26px;height:26px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.7);opacity:{{ pl.prevOp }};font-size:14px;font-family:inherit;cursor:pointer">‹</button>
                   <span style="flex:1;min-width:0;text-align:center;font-size:12px;font-weight:800;color:{{ pl.dayInk }};white-space:nowrap;font-variant-numeric:tabular-nums">{{ pl.date }} {{ pl.day }}</span>
                   <button sc-camel-on-click="{{ pl.onNext }}" aria-label="次の日へ" style="flex:none;width:26px;height:26px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.7);opacity:{{ pl.nextOp }};font-size:14px;font-family:inherit;cursor:pointer">›</button>
+                  <button sc-camel-on-click="{{ pl.onMove }}" aria-pressed="{{ pl.isMove }}" style="flex:none;width:36px;height:24px;padding:0;margin-left:2px;border-radius:7px;border:1px solid {{ pl.mvBd }};background:{{ pl.mvBg }};color:{{ pl.mvFg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer">移動</button>
+                  <button sc-camel-on-click="{{ pl.onStay }}" aria-pressed="{{ pl.isStay }}" style="flex:none;width:28px;height:24px;padding:0;margin-left:2px;border-radius:7px;border:1px solid {{ pl.stBd }};background:{{ pl.stBg }};color:{{ pl.stFg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer">宿</button>
                   <button sc-camel-on-click="{{ pl.onDel }}" aria-label="この計画を削除" style="flex:none;width:26px;height:26px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.45);font-size:13px;font-family:inherit;cursor:pointer">✕</button>
                 </div>
-                <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:3px 4px">
-                  <div class="vg-grow" data-v="{{ pl.n }}" style="flex:{{ pl.nFlex }}">
+                <sc-if value="{{ pl.isMove }}" hint-placeholder-val="{{ true }}">
+                  <div class="vg-grow" data-v="{{ pl.n }}" style="flex:none;width:100%">
                     <textarea rows="1" value="{{ pl.n }}" sc-camel-on-change="{{ pl.onN }}" placeholder="移動" enterkeyhint="done" autocapitalize="off" autocorrect="off" sc-camel-on-key-down="{{ onDoneKey }}"></textarea>
                   </div>
-                  <div class="vg-grow" data-v="{{ pl.h }}" style="flex:{{ pl.hFlex }}">
+                </sc-if>
+                <sc-if value="{{ pl.isStay }}" hint-placeholder-val="{{ false }}">
+                  <div class="vg-grow" data-v="{{ pl.h }}" style="flex:none;width:100%">
                     <textarea rows="1" value="{{ pl.h }}" sc-camel-on-change="{{ pl.onH }}" placeholder="宿泊" enterkeyhint="done" autocapitalize="off" autocorrect="off" sc-camel-on-key-down="{{ onDoneKey }}"></textarea>
                   </div>
-                </div>
+                </sc-if>
               </div>
             </sc-for>
             <div style="display:flex;gap:4px;padding:3px 4px 4px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(10,18,36,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)">
@@ -8766,9 +8770,16 @@ class Component extends DCLogic {
             onNext: function(){ if(pl.o>=3) return; self.haptic(5); upd(function(x){ x.o=Math.min(3,x.o+1); }); },
             onDel: function(){ self.haptic(10); self.setPlan(m.id, function(list){ return list.filter(function(x){ return x.id!==pid; }); }); },
             n: nTxt, h: pl.h||"",
-            /* 両方入力＝移動・宿泊を2行（横長）／片方だけ＝入力側を広く、空側は最小幅で右隣／両方空＝半分ずつ */
-            nFlex: (nTxt && pl.h) ? "1 1 100%" : ((!nTxt && pl.h) ? "0 0 84px;width:84px;max-width:84px" : "1 1 0%"),
-            hFlex: (nTxt && pl.h) ? "1 1 100%" : ((nTxt && !pl.h) ? "0 0 84px;width:84px;max-width:84px" : "1 1 0%"),
+            /* 移動・宿泊ボタンがオンの時だけ入力欄を出す（通常カードと同じ。両方オフにはしない） */
+            isMove: !!pl.mv, isStay: !!pl.st,
+            mvBg: pl.mv ? "linear-gradient(180deg,#f3d27a,#d9a83a)" : "rgba(255,255,255,.05)",
+            mvFg: pl.mv ? "#2a1d00" : "rgba(255,255,255,.6)",
+            mvBd: pl.mv ? "rgba(255,226,150,.7)" : "rgba(255,255,255,.2)",
+            stBg: pl.st ? "linear-gradient(180deg,#f3d27a,#d9a83a)" : "rgba(255,255,255,.05)",
+            stFg: pl.st ? "#2a1d00" : "rgba(255,255,255,.6)",
+            stBd: pl.st ? "rgba(255,226,150,.7)" : "rgba(255,255,255,.2)",
+            onMove: function(){ if(pl.mv && !pl.st) return; self.haptic(6); upd(function(x){ x.mv=!x.mv; }); },
+            onStay: function(){ if(pl.st && !pl.mv) return; self.haptic(6); upd(function(x){ x.st=!x.st; }); },
             /* 一覧に出ていた文字（旧形式の手段ボタン由来）を書き換える時だけ、手段ボタンの値を捨てる */
             onN: function(ev){ var v=ev.target.value; upd(function(x){ if(!x.n) x.t=[]; x.n=v; if(v) x.mv=true; }); },
             onH: function(ev){ var v=ev.target.value; upd(function(x){ x.h=v; if(v) x.st=true; }); }
