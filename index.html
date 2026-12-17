@@ -4191,7 +4191,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
                   <button sc-camel-on-click="{{ pl.onNext }}" aria-label="次の日へ" style="flex:none;width:26px;height:26px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.7);opacity:{{ pl.nextOp }};font-size:14px;font-family:inherit;cursor:pointer">›</button>
                   <button sc-camel-on-click="{{ pl.onDel }}" aria-label="この計画を削除" style="flex:none;width:26px;height:26px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.45);font-size:13px;font-family:inherit;cursor:pointer">✕</button>
                 </div>
-                <div style="display:flex;align-items:flex-start;gap:4px">
+                <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:3px 4px">
                   <div class="vg-grow" data-v="{{ pl.n }}" style="flex:{{ pl.nFlex }}">
                     <textarea rows="1" value="{{ pl.n }}" sc-camel-on-change="{{ pl.onN }}" placeholder="移動" enterkeyhint="done" autocapitalize="off" autocorrect="off" sc-camel-on-key-down="{{ onDoneKey }}"></textarea>
                   </div>
@@ -8764,9 +8764,9 @@ class Component extends DCLogic {
             onNext: function(){ if(pl.o>=3) return; self.haptic(5); upd(function(x){ x.o=Math.min(3,x.o+1); }); },
             onDel: function(){ self.haptic(10); self.setPlan(m.id, function(list){ return list.filter(function(x){ return x.id!==pid; }); }); },
             n: nTxt, h: pl.h||"",
-            /* 片方だけ入っている時は、入っている側を広く、空の側を狭くする（両方入っている／両方空なら半分ずつ） */
-            nFlex: (!nTxt && pl.h) ? "0 0 84px;width:84px;max-width:84px" : "1 1 0%",
-            hFlex: (nTxt && !pl.h) ? "0 0 84px;width:84px;max-width:84px" : "1 1 0%",
+            /* 両方入力＝移動・宿泊を2行（横長）／片方だけ＝入力側を広く、空側は最小幅で右隣／両方空＝半分ずつ */
+            nFlex: (nTxt && pl.h) ? "1 1 100%" : ((!nTxt && pl.h) ? "0 0 84px;width:84px;max-width:84px" : "1 1 0%"),
+            hFlex: (nTxt && pl.h) ? "1 1 100%" : ((nTxt && !pl.h) ? "0 0 84px;width:84px;max-width:84px" : "1 1 0%"),
             /* 一覧に出ていた文字（旧形式の手段ボタン由来）を書き換える時だけ、手段ボタンの値を捨てる */
             onN: function(ev){ var v=ev.target.value; upd(function(x){ if(!x.n) x.t=[]; x.n=v; if(v) x.mv=true; }); },
             onH: function(ev){ var v=ev.target.value; upd(function(x){ x.h=v; if(v) x.st=true; }); }
