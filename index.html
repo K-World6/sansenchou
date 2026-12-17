@@ -4168,7 +4168,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
     <sc-if value="{{ bulkOn }}" hint-placeholder-val="{{ false }}">
       <div style="display:flex;flex-direction:column;gap:4px;padding:2px 0 6px">
         <sc-for list="{{ bulkRows }}" as="bk" hint-placeholder-count="6">
-          <div style="flex:none;position:relative;display:flex;flex-direction:column;gap:3px;padding:6px 8px 7px 11px;border-radius:12px;background:linear-gradient(180deg,rgba(40,56,86,.92),rgba(24,36,60,.92));border:1px solid rgba(255,255,255,.26);box-shadow:0 4px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)">
+          <div style="flex:none;position:relative;display:flex;flex-direction:column;gap:3px;padding:6px 8px 7px 11px;border-radius:12px;background:{{ bk.glass }};-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);border:1px solid {{ bk.glassBd }};box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08)">
             <span style="position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:2px;background:{{ bk.bar }}"></span>
             <div style="display:flex;align-items:center;gap:6px;min-width:0;height:28px">
               <span style="flex:none;width:50px;font-size:11.5px;font-weight:800;color:{{ bk.dateInk }};font-variant-numeric:tabular-nums;white-space:nowrap">{{ bk.date }}</span>
@@ -4184,7 +4184,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
               </div>
             </div>
             <sc-for list="{{ bk.plans }}" as="pl" hint-placeholder-count="1">
-              <div style="display:flex;flex-direction:column;gap:3px;padding:3px 4px 4px;border-radius:9px;border:1px solid rgba(240,198,74,.34);background:rgba(8,16,32,.5)">
+              <div style="display:flex;flex-direction:column;gap:3px;padding:3px 4px 4px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(10,18,36,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)">
                 <div style="display:flex;align-items:center;gap:2px;height:26px">
                   <button sc-camel-on-click="{{ pl.onPrev }}" aria-label="前の日へ" style="flex:none;width:26px;height:26px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.7);opacity:{{ pl.prevOp }};font-size:14px;font-family:inherit;cursor:pointer">‹</button>
                   <span style="flex:1;min-width:0;text-align:center;font-size:12px;font-weight:800;color:{{ pl.dayInk }};white-space:nowrap;font-variant-numeric:tabular-nums">{{ pl.date }} {{ pl.day }}</span>
@@ -4201,7 +4201,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
                 </div>
               </div>
             </sc-for>
-            <div style="display:flex;gap:4px;padding:3px 4px 4px;border-radius:9px;border:1px solid rgba(240,198,74,.34);background:rgba(8,16,32,.5)">
+            <div style="display:flex;gap:4px;padding:3px 4px 4px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(10,18,36,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)">
               <sc-for list="{{ bk.costs }}" as="cs" hint-placeholder-count="3">
                 <input value="{{ cs.value }}" sc-camel-on-change="{{ cs.onInput }}" inputmode="numeric" maxlength="8" placeholder="{{ cs.ph }}" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit;font-variant-numeric:tabular-nums">
               </sc-for>
@@ -8727,6 +8727,8 @@ class Component extends DCLogic {
       return {
         id: m.id,
         bar: m.home ? "#d9a83a" : "#5f8fd6",
+        glass: m.home ? "linear-gradient(160deg,rgba(240,190,70,.34),rgba(150,100,20,.14) 60%,rgba(240,190,70,.2))" : "linear-gradient(160deg,rgba(100,150,225,.38),rgba(30,60,130,.16) 60%,rgba(100,150,225,.22))",
+        glassBd: m.home ? "rgba(255,214,120,.55)" : "rgba(160,196,250,.55)",
         date: m.date+"("+dow+")",
         dateInk: self.dateTone(m),
         hasCrest: cf.has, crestBg: cf.bg, crestSize: cf.size||"contain", crestLabel: cf.label,
