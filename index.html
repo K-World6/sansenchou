@@ -8704,7 +8704,6 @@ class Component extends DCLogic {
       };
     });
 
-    var allExp = list.length>0 && list.every(function(m){ return self.state.exp[m.id]; });
 
     /* 一括編集：全試合を1行ずつ詰めて並べ、その場で状況・移動・宿泊・費用を入力する */
     var bulkRows = !this.state.bulk ? [] : list.map(function(m){
@@ -8876,7 +8875,6 @@ class Component extends DCLogic {
     var out = {
       rows: this.state.bulk ? [] : rows,
       bulkOn: !!this.state.bulk && tb==="home",
-      bulkOff: !this.state.bulk,
       bulkRows: bulkRows,
       bulkBtnLabel: this.state.bulk ? "編集を終える" : "一括編集",
       bulkBtnBg: this.state.bulk ? "linear-gradient(180deg,rgba(240,198,74,.42),rgba(240,198,74,.2))" : "rgba(255,255,255,.09)",
@@ -8905,7 +8903,6 @@ class Component extends DCLogic {
       goD: all.length,
       seasonLabel: this.seasonById(this.state.seasonId).label,
       filterLabel: fLabel,
-      bulkLabel: allExp ? "すべて閉じる ▲" : "すべて開く ▼",
       scrollRef: this.scrollRef,
       rootRef: this.rootRef,
       shotOpen: !!this.state.shot,
@@ -9175,11 +9172,6 @@ class Component extends DCLogic {
       openSeason: function(){ self.haptic(8); self.openSheet("season"); },
       openFilter: function(){ self.haptic(8); self.openSheet("filter"); },
       closeSheet: function(){ self.dismissSheet(); },
-      toggleAll: function(){
-        self.haptic(12);
-        if(allExp){ self.setState({exp:{}}); }
-        else { var e={}; list.forEach(function(m){ e[m.id]=1; }); self.setState({exp:e}); }
-      },
       jumpTop: function(){ self.haptic(6); if(self.scrollRef.current) self.scrollRef.current.scrollTo({top:0, behavior:"smooth"}); },
       jumpBottom: function(){ self.haptic(6); var el=self.scrollRef.current; if(el) el.scrollTo({top:el.scrollHeight, behavior:"smooth"}); },
       gateLineOn: !!(window.VGSync && window.VGSync.liffId),
