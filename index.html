@@ -3667,7 +3667,8 @@ a{color:#f0c64a;text-decoration:none}a:hover{color:#ffd96b}
 input{font-family:inherit}
 input::placeholder{color:rgba(255,255,255,.3)}
 ::-webkit-scrollbar{width:0;height:0}
-@keyframes rowIn{from{opacity:0;grid-template-rows:0fr;transform:translateY(-6px)}to{opacity:1;grid-template-rows:1fr;transform:none}}
+/* 高さ(grid-template-rows)をアニメさせると毎フレーム全体を再レイアウトして重いので、透明度と位置だけで開く */
+@keyframes rowIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @keyframes sealPop{0%{transform:rotate(var(--sr,0deg)) scale(.4);opacity:0}55%{transform:rotate(var(--sr,0deg)) scale(1.18)}100%{transform:rotate(var(--sr,0deg)) scale(1);opacity:1}}
 @keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
 @keyframes sheetDown{from{transform:translateY(0)}to{transform:translateY(102%)}}
