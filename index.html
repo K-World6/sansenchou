@@ -3699,6 +3699,9 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
 @keyframes vgShineV{0%,36%{background-position:0 150%,0 0}100%{background-position:0 -50%,0 0}}
 @keyframes vgOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}
 /* 縁を光が周回する（縁のリングだけをマスクで残し、中の円錐グラデを回す。回すのは transform だけなので軽い） */
+.vg-grow{display:grid;flex:1;min-width:0}
+.vg-grow::after{content:attr(data-v) " ";white-space:pre-wrap;word-break:break-all;visibility:hidden;grid-area:1/1;box-sizing:border-box;padding:4px 8px;border:1px solid transparent;font-family:inherit;font-size:16px;line-height:1.35}
+.vg-grow>textarea{grid-area:1/1;display:block;width:100%;min-height:32px;box-sizing:border-box;resize:none;overflow:hidden;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-family:inherit;font-size:16px;line-height:1.35;word-break:break-all}
 .vg-orbit{position:absolute;inset:0;border-radius:var(--r,0);padding:var(--w,1.6px);pointer-events:none;overflow:hidden;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .vg-orbit>i{position:absolute;left:50%;top:50%;width:170%;aspect-ratio:1;transform:translate(-50%,-50%);will-change:transform;background:conic-gradient(from 0deg,transparent 0 58%,var(--c,#f0c64a) 78%,#fff8dc 88%,var(--c,#f0c64a) 93%,transparent 100%);animation:vgOrbit var(--d,5s) linear var(--dl,0s) infinite}
 @keyframes vgBreathe{0%,100%{opacity:.45}50%{opacity:1}}
@@ -4164,11 +4167,11 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
           <div style="flex:none;position:relative;display:flex;flex-direction:column;gap:3px;padding:5px 7px 5px 10px;border-radius:10px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)">
             <span style="position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:2px;background:{{ bk.bar }}"></span>
             <div style="display:flex;align-items:center;gap:6px;min-width:0;height:28px">
-              <span style="flex:none;width:54px;font-size:12px;font-weight:800;color:{{ bk.dateInk }};font-variant-numeric:tabular-nums;white-space:nowrap">{{ bk.date }}</span>
+              <span style="flex:none;width:50px;font-size:11.5px;font-weight:800;color:{{ bk.dateInk }};font-variant-numeric:tabular-nums;white-space:nowrap">{{ bk.date }}</span>
               <sc-if value="{{ bk.hasCrest }}" hint-placeholder-val="{{ false }}">
-                <span role="img" aria-label="{{ bk.crestLabel }}" style="flex:none;width:30px;height:24px;background-image:{{ bk.crestBg }};background-size:contain;background-position:center;background-repeat:no-repeat"></span>
+                <span role="img" aria-label="{{ bk.crestLabel }}" style="flex:none;width:26px;height:24px;background-image:{{ bk.crestBg }};background-size:contain;background-position:center;background-repeat:no-repeat"></span>
               </sc-if>
-              <span style="flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ bk.opp }}</span>
+              <span style="flex:1;min-width:0;font-size:12px;font-weight:700;line-height:1.15;color:#fff;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:break-all">{{ bk.opp }}</span>
               <span style="flex:none;font-size:11px;font-weight:800;color:{{ bk.scoreInk }};font-variant-numeric:tabular-nums">{{ bk.score }}</span>
               <div style="flex:none;display:flex;gap:4px">
                 <sc-for list="{{ bk.stats }}" as="sb" hint-placeholder-count="4">
@@ -4177,21 +4180,19 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
               </div>
             </div>
             <sc-for list="{{ bk.plans }}" as="pl" hint-placeholder-count="1">
-              <div style="display:flex;align-items:center;gap:4px;height:30px">
-                <div style="flex:none;display:flex;align-items:center;height:28px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)">
+              <div style="display:flex;align-items:flex-start;gap:4px;min-height:32px">
+                <div style="flex:none;display:flex;align-items:center;height:30px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)">
                   <button sc-camel-on-click="{{ pl.onPrev }}" aria-label="前の日へ" style="width:20px;height:26px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.7);opacity:{{ pl.prevOp }};font-size:13px;font-family:inherit;cursor:pointer">‹</button>
                   <span style="width:36px;text-align:center;font-size:11px;font-weight:800;color:{{ pl.dayInk }};white-space:nowrap">{{ pl.day }}</span>
                   <button sc-camel-on-click="{{ pl.onNext }}" aria-label="次の日へ" style="width:20px;height:26px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.7);opacity:{{ pl.nextOp }};font-size:13px;font-family:inherit;cursor:pointer">›</button>
                 </div>
-                <button sc-camel-on-click="{{ pl.onMove }}" style="flex:none;width:27px;height:28px;padding:0;border-radius:8px;border:1px solid {{ pl.mvBd }};background:{{ pl.mvBg }};color:{{ pl.mvFg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer">移</button>
-                <button sc-camel-on-click="{{ pl.onStay }}" style="flex:none;width:27px;height:28px;padding:0;border-radius:8px;border:1px solid {{ pl.stBd }};background:{{ pl.stBg }};color:{{ pl.stFg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer">泊</button>
-                <sc-if value="{{ pl.isMove }}" hint-placeholder-val="{{ true }}">
-                  <input value="{{ pl.n }}" sc-camel-on-change="{{ pl.onN }}" placeholder="移動メモ" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit">
-                </sc-if>
-                <sc-if value="{{ pl.isStay }}" hint-placeholder-val="{{ false }}">
-                  <input value="{{ pl.h }}" sc-camel-on-change="{{ pl.onH }}" placeholder="宿泊メモ" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit">
-                </sc-if>
-                <button sc-camel-on-click="{{ pl.onDel }}" aria-label="この計画を削除" style="flex:none;width:24px;height:28px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.45);font-size:13px;font-family:inherit;cursor:pointer">✕</button>
+                <div class="vg-grow" data-v="{{ pl.n }}">
+                  <textarea rows="1" value="{{ pl.n }}" sc-camel-on-change="{{ pl.onN }}" placeholder="移動メモ" enterkeyhint="done" autocapitalize="off" autocorrect="off" sc-camel-on-key-down="{{ onDoneKey }}"></textarea>
+                </div>
+                <div class="vg-grow" data-v="{{ pl.h }}">
+                  <textarea rows="1" value="{{ pl.h }}" sc-camel-on-change="{{ pl.onH }}" placeholder="宿泊メモ" enterkeyhint="done" autocapitalize="off" autocorrect="off" sc-camel-on-key-down="{{ onDoneKey }}"></textarea>
+                </div>
+                <button sc-camel-on-click="{{ pl.onDel }}" aria-label="この計画を削除" style="flex:none;width:24px;height:30px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.45);font-size:13px;font-family:inherit;cursor:pointer">✕</button>
               </div>
             </sc-for>
             <div style="display:flex;gap:4px">
@@ -8718,7 +8719,6 @@ class Component extends DCLogic {
       var cf = self.crestFor(m);
       var pls = self.planSorted(r);
       var dow = String(m.dow).split("・")[0];
-      var cOn = "linear-gradient(180deg,rgba(240,198,74,.34),rgba(240,198,74,.16))";
       return {
         id: m.id,
         bar: m.home ? "#d9a83a" : "#5f8fd6",
@@ -8747,7 +8747,7 @@ class Component extends DCLogic {
           });
         },
         plans: pls.map(function(pl){
-          var lab=self.planDay(m, pl.o), pid=pl.id, mv=pl.mv, sy=pl.st;
+          var lab=self.planDay(m, pl.o), pid=pl.id;
           function upd(f){ self.setPlan(m.id, function(list){ list.forEach(function(x){ if(x.id===pid) f(x); }); }); }
           var nTxt = pl.n || (pl.t||[]).filter(function(q){ return q!=="未定"; }).join("・");
           return {
@@ -8756,16 +8756,11 @@ class Component extends DCLogic {
             prevOp: pl.o>-7 ? "1" : ".3", nextOp: pl.o<3 ? "1" : ".3",
             onPrev: function(){ if(pl.o<=-7) return; self.haptic(5); upd(function(x){ x.o=Math.max(-7,x.o-1); }); },
             onNext: function(){ if(pl.o>=3) return; self.haptic(5); upd(function(x){ x.o=Math.min(3,x.o+1); }); },
-            isMove: mv, isStay: sy,
-            mvBg: mv ? cOn : "transparent", mvFg: mv ? "#fff1c2" : "rgba(255,255,255,.55)", mvBd: mv ? "rgba(240,198,74,.5)" : "rgba(255,255,255,.14)",
-            stBg: sy ? cOn : "transparent", stFg: sy ? "#fff1c2" : "rgba(255,255,255,.55)", stBd: sy ? "rgba(240,198,74,.5)" : "rgba(255,255,255,.14)",
-            onMove: function(){ if(mv && !sy) return; self.haptic(6); upd(function(x){ x.mv=!x.mv; }); },
-            onStay: function(){ if(sy && !mv) return; self.haptic(6); upd(function(x){ x.st=!x.st; }); },
             onDel: function(){ self.haptic(10); self.setPlan(m.id, function(list){ return list.filter(function(x){ return x.id!==pid; }); }); },
             n: nTxt, h: pl.h||"",
             /* 一覧に出ていた文字（旧形式の手段ボタン由来）を書き換える時だけ、手段ボタンの値を捨てる */
-            onN: function(ev){ var v=ev.target.value; upd(function(x){ if(!x.n) x.t=[]; x.n=v; }); },
-            onH: function(ev){ var v=ev.target.value; upd(function(x){ x.h=v; }); }
+            onN: function(ev){ var v=ev.target.value; upd(function(x){ if(!x.n) x.t=[]; x.n=v; if(v) x.mv=true; }); },
+            onH: function(ev){ var v=ev.target.value; upd(function(x){ x.h=v; if(v) x.st=true; }); }
           };
         }),
         costs: [["ct","移動費"],["cl","宿泊費"],["co","その他費"]].map(function(cf2){
