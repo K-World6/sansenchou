@@ -3638,6 +3638,10 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
    タイトル（ヘッダー）は残す：隠すと本文の上に空白ができて不自然なため。
    メニューぶん空けていた本文末尾の余白も詰め、下にも空白を残さない */
 .vg-shell > nav, .vg-home-actions{transition:opacity .22s cubic-bezier(.32,.72,0,1),transform .28s cubic-bezier(.32,.72,0,1),visibility 0s linear 0s}
+.vg-shell[data-bulk="1"] > header, .vg-shell[data-bulk="1"] > nav{display:none !important}
+.vg-shell[data-bulk="1"] > main{padding-top:calc(env(safe-area-inset-top, 0px) + 8px) !important;-webkit-clip-path:none !important;clip-path:none !important}
+.vg-shell[data-bulk="1"] > main::after{height:84px !important}
+.vg-shell[data-bulk="1"] .vg-home-actions{bottom:calc(14px + var(--dockb, env(safe-area-inset-bottom, 0px))) !important}
 html.vg-typing main::after{height:20px !important}
 html.vg-typing .vg-shell > nav, html.vg-typing .vg-home-actions{opacity:0;transform:translateY(18px);pointer-events:none;visibility:hidden;transition:opacity .18s cubic-bezier(.32,.72,0,1),transform .24s cubic-bezier(.32,.72,0,1),visibility 0s linear .24s}
 :root{--pop:cubic-bezier(.32,.72,0,1);
@@ -3860,7 +3864,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
 
 <div class="vg-breathe" style="position:absolute;top:-18%;left:50%;width:min(760px,150vw);height:60vh;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(240,198,74,.16),transparent 72%);filter:blur(12px);pointer-events:none"></div>
 
-<div class="vg-shell" style="position:relative;width:100%;max-width:430px;height:100%;max-height:min(100%,932px);display:flex;flex-direction:column;overflow:hidden;background-image:linear-gradient(180deg,rgba(8,15,28,.78),rgba(4,7,14,.9)),url(&quot;img/IMG_7156.jpeg&quot;);background-size:cover,cover;background-position:center,center 30%">
+<div class="vg-shell" data-bulk="{{ bulkAttr }}" style="position:relative;width:100%;max-width:430px;height:100%;max-height:min(100%,932px);display:flex;flex-direction:column;overflow:hidden;background-image:linear-gradient(180deg,rgba(8,15,28,.78),rgba(4,7,14,.9)),url(&quot;img/IMG_7156.jpeg&quot;);background-size:cover,cover;background-position:center,center 30%">
 
   <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
     <symbol id="ballSeal" sc-camel-view-box="0 0 44 44">
@@ -4203,7 +4207,6 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
             </div>
           </div>
         </sc-for>
-        <div style="flex:none;height:76px"></div>
       </div>
     </sc-if>
 
@@ -8876,6 +8879,7 @@ class Component extends DCLogic {
     var out = {
       rows: this.state.bulk ? [] : rows,
       bulkOn: !!this.state.bulk && tb==="home",
+      bulkAttr: (!!this.state.bulk && tb==="home") ? "1" : "0",
       hintOn: !this.state.bulk && !this.state.hintDone && !this.ls("vegalta-hint-card"),
       hintClose: function(){ self.haptic(6); self.lsSet("vegalta-hint-card","1"); self.setState({hintDone:true}); },
       bulkRows: bulkRows,
