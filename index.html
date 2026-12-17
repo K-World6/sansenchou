@@ -4160,25 +4160,39 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
             <div style="display:flex;align-items:center;gap:6px;min-width:0;height:28px">
               <span style="flex:none;width:54px;font-size:12px;font-weight:800;color:{{ bk.dateInk }};font-variant-numeric:tabular-nums;white-space:nowrap">{{ bk.date }}</span>
               <sc-if value="{{ bk.hasCrest }}" hint-placeholder-val="{{ false }}">
-                <span role="img" aria-label="{{ bk.crestLabel }}" style="flex:none;width:22px;height:20px;background-image:{{ bk.crestBg }};background-size:{{ bk.crestSize }};background-position:center;background-repeat:no-repeat"></span>
+                <span role="img" aria-label="{{ bk.crestLabel }}" style="flex:none;width:30px;height:24px;background-image:{{ bk.crestBg }};background-size:contain;background-position:center;background-repeat:no-repeat"></span>
               </sc-if>
               <span style="flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ bk.opp }}</span>
               <span style="flex:none;font-size:11px;font-weight:800;color:{{ bk.scoreInk }};font-variant-numeric:tabular-nums">{{ bk.score }}</span>
-              <span style="flex:none;font-size:9.5px;color:rgba(255,255,255,.45)">{{ bk.extra }}</span>
               <div style="flex:none;display:flex;gap:4px">
                 <sc-for list="{{ bk.stats }}" as="sb" hint-placeholder-count="4">
                   <button sc-camel-on-click="{{ sb.onTap }}" aria-label="{{ sb.label }}" style="width:31px;height:28px;padding:0;border-radius:8px;border:1px solid {{ sb.bd }};background:{{ sb.bg }};color:{{ sb.fg }};font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer">{{ sb.glyph }}</button>
                 </sc-for>
               </div>
             </div>
-            <div style="display:flex;gap:4px">
-              <input value="{{ bk.mv }}" sc-camel-on-change="{{ bk.onMv }}" placeholder="移動メモ" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit">
-              <input value="{{ bk.st }}" sc-camel-on-change="{{ bk.onSt }}" placeholder="宿泊メモ" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit">
-            </div>
+            <sc-for list="{{ bk.plans }}" as="pl" hint-placeholder-count="1">
+              <div style="display:flex;align-items:center;gap:4px;height:30px">
+                <div style="flex:none;display:flex;align-items:center;height:28px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)">
+                  <button sc-camel-on-click="{{ pl.onPrev }}" aria-label="前の日へ" style="width:20px;height:26px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.7);opacity:{{ pl.prevOp }};font-size:13px;font-family:inherit;cursor:pointer">‹</button>
+                  <span style="width:36px;text-align:center;font-size:11px;font-weight:800;color:{{ pl.dayInk }};white-space:nowrap">{{ pl.day }}</span>
+                  <button sc-camel-on-click="{{ pl.onNext }}" aria-label="次の日へ" style="width:20px;height:26px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.7);opacity:{{ pl.nextOp }};font-size:13px;font-family:inherit;cursor:pointer">›</button>
+                </div>
+                <button sc-camel-on-click="{{ pl.onMove }}" style="flex:none;width:27px;height:28px;padding:0;border-radius:8px;border:1px solid {{ pl.mvBd }};background:{{ pl.mvBg }};color:{{ pl.mvFg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer">移</button>
+                <button sc-camel-on-click="{{ pl.onStay }}" style="flex:none;width:27px;height:28px;padding:0;border-radius:8px;border:1px solid {{ pl.stBd }};background:{{ pl.stBg }};color:{{ pl.stFg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer">泊</button>
+                <sc-if value="{{ pl.isMove }}" hint-placeholder-val="{{ true }}">
+                  <input value="{{ pl.n }}" sc-camel-on-change="{{ pl.onN }}" placeholder="移動メモ" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit">
+                </sc-if>
+                <sc-if value="{{ pl.isStay }}" hint-placeholder-val="{{ false }}">
+                  <input value="{{ pl.h }}" sc-camel-on-change="{{ pl.onH }}" placeholder="宿泊メモ" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit">
+                </sc-if>
+                <button sc-camel-on-click="{{ pl.onDel }}" aria-label="この計画を削除" style="flex:none;width:24px;height:28px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.45);font-size:13px;font-family:inherit;cursor:pointer">✕</button>
+              </div>
+            </sc-for>
             <div style="display:flex;gap:4px">
               <sc-for list="{{ bk.costs }}" as="cs" hint-placeholder-count="3">
                 <input value="{{ cs.value }}" sc-camel-on-change="{{ cs.onInput }}" inputmode="numeric" maxlength="8" placeholder="{{ cs.ph }}" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit;font-variant-numeric:tabular-nums">
               </sc-for>
+              <button sc-camel-on-click="{{ bk.onAdd }}" style="flex:none;width:58px;height:30px;padding:0;border-radius:8px;border:1px dashed rgba(240,198,74,.45);background:rgba(240,198,74,.07);color:#ffeaa8;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">＋計画</button>
             </div>
           </div>
         </sc-for>
@@ -4704,9 +4718,6 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
   <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
   <div class="vg-home-actions" style="position:absolute;right:10px;bottom:calc(74px + var(--dockb, env(safe-area-inset-bottom, 0px)));z-index:37;display:flex;flex-direction:row;align-items:center;gap:8px">
     <button sc-camel-on-click="{{ toggleBulk }}" style="height:44px;padding:0 14px;min-width:96px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:{{ bulkBtnBg }};backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.5),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 0 0 0 .5px rgba(255,255,255,.14),0 10px 22px -12px rgba(0,0,0,.7);border:0;color:{{ bulkBtnFg }};font-size:12px;font-weight:700;font-family:inherit;white-space:nowrap;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1)" style-active="transform:scale(.96);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ bulkBtnLabel }}</button>
-    <sc-if value="{{ bulkOff }}" hint-placeholder-val="{{ true }}">
-    <button sc-camel-on-click="{{ toggleAll }}" style="height:44px;padding:0 14px;min-width:118px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.09);backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 .5px 0 rgba(255,255,255,.34),inset 0 0 0 .5px rgba(255,255,255,.14),0 10px 22px -12px rgba(0,0,0,.7);border:0;color:rgba(255,255,255,.92);font-size:12px;font-weight:700;font-family:inherit;white-space:nowrap;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.96);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ bulkLabel }}</button>
-    </sc-if>
     <button sc-camel-on-click="{{ jumpTop }}" aria-label="一番上へ" style="width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.09);backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 1px 0 rgba(255,255,255,.3);color:rgba(255,255,255,.8);cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.94);transition:transform .09s cubic-bezier(.32,.72,0,1)">
       <svg width="17" height="17" sc-camel-view-box="0 0 24 24" fill="none"><path d="M5 14.5 12 8l7 6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
     </button>
@@ -8701,28 +8712,8 @@ class Component extends DCLogic {
       var oc = showScores ? self.outcome(m) : null;
       var cf = self.crestFor(m);
       var pls = self.planSorted(r);
-      var mvP = pls.filter(function(p){ return p.mv; })[0];
-      var stP = pls.filter(function(p){ return p.st; })[0];
-      var mvTxt = mvP ? ((mvP.n||"") || (mvP.t||[]).filter(function(q){ return q!=="未定"; }).join("・")) : "";
-      var used = (mvP?1:0) + ((stP && stP!==mvP)?1:0);
-      var more = pls.length - used;
       var dow = String(m.dow).split("・")[0];
-      function mk(flag, key, v){
-        var tid = flag==="mv" ? (mvP && mvP.id) : (stP && stP.id);
-        self.setPlan(m.id, function(list){
-          var t = tid ? list.filter(function(p){ return p.id===tid; })[0] : null;
-          if(t){
-            /* 一覧に出ていた文字（旧形式の手段ボタン由来）を書き換える時だけ、手段ボタンの値を捨てる */
-            if(key==="n" && !t.n) t.t=[];
-            t[key]=v;
-            /* 空にした時、他に何も入っていない「当日」の計画だけ消す（前日・翌日などの計画は残す） */
-            if(!v && t.o===0 && !t.mv !== !t.st && !t.n && !t.h && !(t.t&&t.t.length)) return list.filter(function(p){ return p!==t; });
-          }else if(v){
-            var np={id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), o:0, mv:flag==="mv", st:flag==="st", t:[], n:"", h:""}; np[key]=v; list.push(np);
-          }
-          return list;
-        });
-      }
+      var cOn = "linear-gradient(180deg,rgba(240,198,74,.34),rgba(240,198,74,.16))";
       return {
         id: m.id,
         bar: m.home ? "#d9a83a" : "#5f8fd6",
@@ -8732,7 +8723,6 @@ class Component extends DCLogic {
         opp: m.opp,
         score: oc ? (m.result.gf+"-"+m.result.ga) : "",
         scoreInk: oc==="win" ? "#ffd76a" : (oc==="lose" ? "#ff8f84" : "#c9d6e6"),
-        extra: more>0 ? ("計画+"+more) : "",
         stats: self.ORDER.map(function(k){
           var on = r.s===k, c = self.STATUS_COLOR[k];
           return {
@@ -8743,9 +8733,36 @@ class Component extends DCLogic {
             onTap: function(){ self.haptic(on ? 6 : 10); self.setField(m.id, function(cur){ return {s: cur.s===k ? "" : k}; }); }
           };
         }),
-        mv: mvTxt, st: stP ? (stP.h||"") : "",
-        onMv: function(ev){ mk("mv","n",ev.target.value); },
-        onSt: function(ev){ mk("st","h",ev.target.value); },
+        onAdd: function(){
+          self.haptic(8);
+          self.setPlan(m.id, function(list){
+            var last=list.slice().sort(function(x,y){ return x.o-y.o; })[list.length-1];
+            var o = last ? Math.min(3, last.o + (last.st ? 1 : 0)) : 0;
+            list.push({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), o:o, mv:true, st:false, t:[], n:"", h:""});
+          });
+        },
+        plans: pls.map(function(pl){
+          var lab=self.planDay(m, pl.o), pid=pl.id, mv=pl.mv, sy=pl.st;
+          function upd(f){ self.setPlan(m.id, function(list){ list.forEach(function(x){ if(x.id===pid) f(x); }); }); }
+          var nTxt = pl.n || (pl.t||[]).filter(function(q){ return q!=="未定"; }).join("・");
+          return {
+            day: pl.o===0 ? "当日" : lab.rel,
+            dayInk: pl.o===0 ? "#ffeaa8" : "rgba(255,255,255,.8)",
+            prevOp: pl.o>-7 ? "1" : ".3", nextOp: pl.o<3 ? "1" : ".3",
+            onPrev: function(){ if(pl.o<=-7) return; self.haptic(5); upd(function(x){ x.o=Math.max(-7,x.o-1); }); },
+            onNext: function(){ if(pl.o>=3) return; self.haptic(5); upd(function(x){ x.o=Math.min(3,x.o+1); }); },
+            isMove: mv, isStay: sy,
+            mvBg: mv ? cOn : "transparent", mvFg: mv ? "#fff1c2" : "rgba(255,255,255,.55)", mvBd: mv ? "rgba(240,198,74,.5)" : "rgba(255,255,255,.14)",
+            stBg: sy ? cOn : "transparent", stFg: sy ? "#fff1c2" : "rgba(255,255,255,.55)", stBd: sy ? "rgba(240,198,74,.5)" : "rgba(255,255,255,.14)",
+            onMove: function(){ if(mv && !sy) return; self.haptic(6); upd(function(x){ x.mv=!x.mv; }); },
+            onStay: function(){ if(sy && !mv) return; self.haptic(6); upd(function(x){ x.st=!x.st; }); },
+            onDel: function(){ self.haptic(10); self.setPlan(m.id, function(list){ return list.filter(function(x){ return x.id!==pid; }); }); },
+            n: nTxt, h: pl.h||"",
+            /* 一覧に出ていた文字（旧形式の手段ボタン由来）を書き換える時だけ、手段ボタンの値を捨てる */
+            onN: function(ev){ var v=ev.target.value; upd(function(x){ if(!x.n) x.t=[]; x.n=v; }); },
+            onH: function(ev){ var v=ev.target.value; upd(function(x){ x.h=v; }); }
+          };
+        }),
         costs: [["ct","移動費"],["cl","宿泊費"],["co","その他費"]].map(function(cf2){
           return {
             ph: cf2[1], value: (r[cf2[0]]==null) ? "" : String(r[cf2[0]]),
