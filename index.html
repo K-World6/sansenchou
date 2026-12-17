@@ -8016,7 +8016,7 @@ class Component extends DCLogic {
           if(!text){ if(o!==0) return; text="移動・宿泊は未入力"; dim=true; }
           var k=String(text).normalize("NFKC").replace(/\s+/g,"").toLowerCase()+"|"+dim;   /* 全角半角・空白の違いは同じ内容とみなして集計 */
           if(!groups[k]){ groups[k]={text:text, dim:dim, names:[], plain:[]}; order.push(k); }
-          groups[k].names.push(e.me ? e.name+"（あなた）" : e.name);
+          groups[k].names.push(e.name);
           groups[k].plain.push(e.name);
         });
         var rel=pd.rel, isDay=(o===0);
@@ -8043,7 +8043,7 @@ class Component extends DCLogic {
         rowBd: m.home?"rgba(240,198,74,.42)":"rgba(138,182,246,.42)",
         count: going.length?("参戦 "+going.length+"人"):"検討中のみ",
         days:days, hasMaybe:maybe.length>0,
-        maybe:maybe.map(function(e){ return e.me?e.name+"（あなた）":e.name; }).join("、")}});
+        maybe:maybe.map(function(e){ return e.name; }).join("、")}});
     });
     list.sort(function(a,b){ return want==="up" ? a.k-b.k : b.k-a.k; });
     vals.commMatches=list.map(function(x){ return x.c; });
