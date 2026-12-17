@@ -3703,9 +3703,9 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
 @keyframes vgShineV{0%,36%{background-position:0 150%,0 0}100%{background-position:0 -50%,0 0}}
 @keyframes vgOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}
 /* 縁を光が周回する（縁のリングだけをマスクで残し、中の円錐グラデを回す。回すのは transform だけなので軽い） */
-.vg-grow{display:grid;flex:1;min-width:0}
+.vg-grow{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-width:0;overflow:hidden}
 .vg-grow::after{content:attr(data-v) " ";white-space:pre-wrap;word-break:break-all;visibility:hidden;grid-area:1/1;box-sizing:border-box;padding:4px 8px;border:1px solid transparent;font-family:inherit;font-size:16px;line-height:1.35}
-.vg-grow>textarea{grid-area:1/1;display:block;width:100%;min-height:32px;box-sizing:border-box;resize:none;overflow:hidden;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-family:inherit;font-size:16px;line-height:1.35;word-break:break-all}
+.vg-grow>textarea{grid-area:1/1;display:block;width:100%;min-width:0;max-width:100%;min-height:32px;box-sizing:border-box;resize:none;overflow:hidden;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-family:inherit;font-size:16px;line-height:1.35;word-break:break-all}
 .vg-orbit{position:absolute;inset:0;border-radius:var(--r,0);padding:var(--w,1.6px);pointer-events:none;overflow:hidden;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .vg-orbit>i{position:absolute;left:50%;top:50%;width:170%;aspect-ratio:1;transform:translate(-50%,-50%);will-change:transform;background:conic-gradient(from 0deg,transparent 0 58%,var(--c,#f0c64a) 78%,#fff8dc 88%,var(--c,#f0c64a) 93%,transparent 100%);animation:vgOrbit var(--d,5s) linear var(--dl,0s) infinite}
 @keyframes vgBreathe{0%,100%{opacity:.45}50%{opacity:1}}
@@ -8762,8 +8762,8 @@ class Component extends DCLogic {
             onDel: function(){ self.haptic(10); self.setPlan(m.id, function(list){ return list.filter(function(x){ return x.id!==pid; }); }); },
             n: nTxt, h: pl.h||"",
             /* 片方だけ入っている時は、入っている側を広く、空の側を狭くする（両方入っている／両方空なら半分ずつ） */
-            nFlex: (!nTxt && pl.h) ? "0 0 84px" : "1 1 0%",
-            hFlex: (nTxt && !pl.h) ? "0 0 84px" : "1 1 0%",
+            nFlex: (!nTxt && pl.h) ? "0 0 84px;width:84px;max-width:84px" : "1 1 0%",
+            hFlex: (nTxt && !pl.h) ? "0 0 84px;width:84px;max-width:84px" : "1 1 0%",
             /* 一覧に出ていた文字（旧形式の手段ボタン由来）を書き換える時だけ、手段ボタンの値を捨てる */
             onN: function(ev){ var v=ev.target.value; upd(function(x){ if(!x.n) x.t=[]; x.n=v; if(v) x.mv=true; }); },
             onH: function(ev){ var v=ev.target.value; upd(function(x){ x.h=v; if(v) x.st=true; }); }
