@@ -4201,7 +4201,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
                 </div>
               </div>
             </sc-for>
-            <div style="display:flex;gap:4px">
+            <div style="display:flex;gap:4px;padding:3px 4px 4px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03)">
               <sc-for list="{{ bk.costs }}" as="cs" hint-placeholder-count="3">
                 <input value="{{ cs.value }}" sc-camel-on-change="{{ cs.onInput }}" inputmode="numeric" maxlength="8" placeholder="{{ cs.ph }}" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit;font-variant-numeric:tabular-nums">
               </sc-for>
