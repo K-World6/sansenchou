@@ -4098,41 +4098,28 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
               </div>
 
               <div style="margin-top:11px;padding-top:11px;border-top:1px dashed {{ row.rule }}">
-                <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:{{ row.ink }};letter-spacing:.02em">
-                  <svg sc-camel-view-box="0 0 24 24" width="12" height="12" fill="none" style="flex:none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"></circle><path d="M15.5 8.5l-2 5-5 2 2-5 5-2Z" fill="currentColor"></path></svg>移動・宿泊の計画
-                </div>
-                <sc-if value="{{ row.noPlans }}" hint-placeholder-val="{{ true }}">
-                  <p style="margin:7px 0 0;font-size:10.5px;line-height:1.6;color:{{ row.inkFaint }}">日ごとに「移動」か「宿泊」を追加できます。前日移動や翌日の帰りも入れられます。</p>
-                </sc-if>
                 <sc-for list="{{ row.plans }}" as="pl" hint-placeholder-count="2">
-                  <div style="margin-top:8px;padding:9px 10px 10px;border-radius:9px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px {{ row.offBd }}">
-                    <div style="display:flex;align-items:center;gap:6px">
-                      <span style="flex:none;display:flex;align-items:center;height:31px;border-radius:6px;border:1px solid {{ row.offBd }};overflow:hidden">
-                        <button sc-camel-on-click="{{ pl.onPrev }}" aria-label="前の日" style="width:26px;height:100%;border:0;background:transparent;color:{{ row.ink }};opacity:{{ pl.prevOp }};font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">‹</button>
-                        <span style="min-width:74px;text-align:center;line-height:1.05">
-                          <b style="display:block;font-size:11.5px;font-weight:800;color:{{ row.ink }};font-variant-numeric:tabular-nums">{{ pl.date }}</b>
-                          <span style="display:block;font-size:8.5px;font-weight:800;color:{{ pl.relC }};letter-spacing:.04em">{{ pl.rel }}</span>
-                        </span>
-                        <button sc-camel-on-click="{{ pl.onNext }}" aria-label="次の日" style="width:26px;height:100%;border:0;background:transparent;color:{{ row.ink }};opacity:{{ pl.nextOp }};font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">›</button>
-                      </span>
-                      <span style="flex:none;display:flex;height:31px;border-radius:6px;border:1px solid {{ row.offBd }};overflow:hidden">
-                        <button sc-camel-on-click="{{ pl.onMove }}" style="padding:0 10px;border:0;background:{{ pl.mvBg }};color:{{ pl.mvFg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">移動</button>
-                        <button sc-camel-on-click="{{ pl.onStay }}" style="padding:0 10px;border:0;border-left:1px solid {{ row.offBd }};background:{{ pl.stBg }};color:{{ pl.stFg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">宿泊</button>
-                      </span>
-                      <span style="flex:1"></span>
-                      <button sc-camel-on-click="{{ pl.onDel }}" aria-label="この計画を削除" style="flex:none;width:28px;height:28px;border-radius:50%;border:1px solid {{ row.offBd }};background:transparent;color:{{ row.inkSub }};font-size:14px;line-height:1;font-family:inherit;cursor:pointer;transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">×</button>
+                  <div style="margin-bottom:6px;display:flex;flex-direction:column;gap:3px;padding:3px 4px 4px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(10,18,36,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)">
+                    <div style="display:flex;align-items:center;gap:2px;height:28px">
+                      <button sc-camel-on-click="{{ pl.onPrev }}" aria-label="前の日へ" style="flex:none;width:28px;height:28px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.7);opacity:{{ pl.prevOp }};font-size:15px;font-family:inherit;cursor:pointer">‹</button>
+                      <span style="flex:1;min-width:0;text-align:center;font-size:12.5px;font-weight:800;color:{{ pl.dayInk }};white-space:nowrap;font-variant-numeric:tabular-nums">{{ pl.date }} {{ pl.dayG }}</span>
+                      <button sc-camel-on-click="{{ pl.onNext }}" aria-label="次の日へ" style="flex:none;width:28px;height:28px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.7);opacity:{{ pl.nextOp }};font-size:15px;font-family:inherit;cursor:pointer">›</button>
+                      <button sc-camel-on-click="{{ pl.onMove }}" aria-pressed="{{ pl.isMove }}" style="flex:none;width:38px;height:26px;padding:0;margin-left:2px;border-radius:7px;border:1px solid {{ pl.gMvBd }};background:{{ pl.gMvBg }};color:{{ pl.gMvFg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer">移動</button>
+                      <button sc-camel-on-click="{{ pl.onStay }}" aria-pressed="{{ pl.isStay }}" style="flex:none;width:30px;height:26px;padding:0;margin-left:2px;border-radius:7px;border:1px solid {{ pl.gStBd }};background:{{ pl.gStBg }};color:{{ pl.gStFg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer">宿</button>
+                      <button sc-camel-on-click="{{ pl.onDel }}" aria-label="この計画を削除" style="flex:none;width:28px;height:28px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.45);font-size:13px;font-family:inherit;cursor:pointer">✕</button>
                     </div>
                     <sc-if value="{{ pl.isMove }}" hint-placeholder-val="{{ true }}">
-                      <span style="display:block;margin-top:9px;font-size:9.5px;font-weight:800;letter-spacing:.06em;color:{{ row.inkSub }}">移動</span>
-                      <textarea value="{{ pl.note }}" sc-camel-on-change="{{ pl.onNote }}" placeholder="例）新幹線 8:05発 はやぶさ12号 仙台→東京" rows="2" autocapitalize="off" autocorrect="off" style="display:block;width:100%;box-sizing:border-box;margin-top:2px;padding:6px 2px;resize:none;background:transparent;border:0;border-bottom:1px dotted {{ row.perf }};color:{{ row.ink }};font-size:16px;line-height:1.45;font-family:inherit;outline:none" style-focus="border-bottom-color:{{ row.ink }}"></textarea>
+                      <div class="vg-grow" data-v="{{ pl.note }}" style="flex:none;width:100%">
+                        <textarea rows="1" value="{{ pl.note }}" sc-camel-on-change="{{ pl.onNote }}" placeholder="移動" autocapitalize="off" autocorrect="off"></textarea>
+                      </div>
                     </sc-if>
                     <sc-if value="{{ pl.isStay }}" hint-placeholder-val="{{ false }}">
-                      <span style="display:block;margin-top:9px;font-size:9.5px;font-weight:800;letter-spacing:.06em;color:{{ row.inkSub }}">宿泊先</span>
-                      <textarea value="{{ pl.stayNote }}" sc-camel-on-change="{{ pl.onStayNote }}" placeholder="例）〇〇ホテル 博多駅前（チェックイン15時）" rows="2" autocapitalize="off" autocorrect="off" style="display:block;width:100%;box-sizing:border-box;margin-top:2px;padding:6px 2px;resize:none;background:transparent;border:0;border-bottom:1px dotted {{ row.perf }};color:{{ row.ink }};font-size:16px;line-height:1.45;font-family:inherit;outline:none" style-focus="border-bottom-color:{{ row.ink }}"></textarea>
+                      <div class="vg-grow" data-v="{{ pl.stayNote }}" style="flex:none;width:100%">
+                        <textarea rows="1" value="{{ pl.stayNote }}" sc-camel-on-change="{{ pl.onStayNote }}" placeholder="宿泊" autocapitalize="off" autocorrect="off"></textarea>
+                      </div>
                     </sc-if>
                   </div>
                 </sc-for>
-                <button sc-camel-on-click="{{ row.onAddPlan }}" style="width:100%;height:34px;margin-top:8px;border-radius:8px;border:1px dashed {{ row.offBd }};background:transparent;color:{{ row.ink }};font-size:11.5px;font-weight:800;letter-spacing:.04em;font-family:inherit;cursor:pointer;transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">＋ 計画を追加</button>
 
                 <div style="display:flex;align-items:center;gap:6px;margin-top:12px;padding-top:11px;border-top:1px dashed {{ row.rule }};font-size:11px;font-weight:800;color:{{ row.ink }};letter-spacing:.02em;transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">
                   <svg sc-camel-view-box="0 0 24 24" width="12" height="12" fill="none" style="flex:none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.5"></circle><path d="M12 7.5v9M9.5 10h3.2a1.6 1.6 0 0 1 0 3.2H9.8M9.5 13.2h3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg>かかった費用
@@ -4140,16 +4127,11 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
                   <span style="font-size:10px;font-weight:800;color:{{ row.inkSub }};letter-spacing:.08em;transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">合計</span>
                   <span style="font-size:15px;font-weight:800;color:{{ row.ink }};font-variant-numeric:tabular-nums;transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">¥{{ row.total }}</span>
                 </div>
-                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:8px">
+                <div style="display:flex;gap:4px;margin-top:8px;padding:3px 4px 4px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(10,18,36,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)">
                   <sc-for list="{{ row.costs }}" as="cf" hint-placeholder-count="3">
-                    <div style="min-width:0;display:flex;flex-direction:column;gap:2px">
-                      <span style="font-size:10px;font-weight:700;color:{{ row.inkSub }};white-space:nowrap;transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">{{ cf.label }}</span>
-                      <span style="display:flex;align-items:center;height:31px;padding:0 2px;border-bottom:1px dotted {{ row.perf }}" style-focus-within="border-bottom-color:{{ row.ink }}">
-                        <span style="flex:none;font-size:11.5px;color:{{ row.inkFaint }};margin-right:3px;transition:background-color .3s cubic-bezier(.32,.72,0,1),background .3s cubic-bezier(.32,.72,0,1),color .3s cubic-bezier(.32,.72,0,1),border-color .3s cubic-bezier(.32,.72,0,1),box-shadow .3s cubic-bezier(.32,.72,0,1)">¥</span>
-                        <input value="{{ cf.value }}" sc-camel-on-change="{{ cf.onInput }}" inputmode="numeric" maxlength="8" placeholder="{{ cf.ph }}" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;background:transparent;border:0;outline:none;color:{{ row.ink }};font-size:16px;font-family:inherit;font-variant-numeric:tabular-nums">
-                      </span>
-                    </div>
+                    <input value="{{ cf.value }}" sc-camel-on-change="{{ cf.onInput }}" inputmode="numeric" maxlength="8" placeholder="{{ cf.ph2 }}" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit;font-variant-numeric:tabular-nums">
                   </sc-for>
+                  <button sc-camel-on-click="{{ row.onAddPlan }}" style="flex:none;width:58px;height:32px;padding:0;border-radius:8px;border:1px dashed rgba(240,198,74,.45);background:rgba(240,198,74,.07);color:#ffeaa8;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">＋計画</button>
                 </div>
               </div>
 
@@ -8674,6 +8656,9 @@ class Component extends DCLogic {
           return {
             date: lab.date, rel: lab.rel,
             relC: pl.o===0 ? T.accent : T.inkSub,
+            dayG: pl.o===0 ? "当日" : lab.rel, dayInk: pl.o===0 ? "#ffeaa8" : "rgba(255,255,255,.8)",
+            gMvBg: mv ? "linear-gradient(180deg,#f3d27a,#d9a83a)" : "rgba(255,255,255,.05)", gMvFg: mv ? "#2a1d00" : "rgba(255,255,255,.6)", gMvBd: mv ? "rgba(255,226,150,.7)" : "rgba(255,255,255,.2)",
+            gStBg: sy ? "linear-gradient(180deg,#f3d27a,#d9a83a)" : "rgba(255,255,255,.05)", gStFg: sy ? "#2a1d00" : "rgba(255,255,255,.6)", gStBd: sy ? "rgba(255,226,150,.7)" : "rgba(255,255,255,.2)",
             isMove: mv, isStay: sy,
             mvBg: mv ? T.fill : "transparent", mvFg: mv ? T.fillInk : T.offInk,
             stBg: sy ? T.fill : "transparent", stFg: sy ? T.fillInk : T.offInk,
@@ -8714,7 +8699,7 @@ class Component extends DCLogic {
         costs: [["移動","ct","交通費"],["宿","cl","宿泊費"],["その他","co","チケット・飲食・グッズ"]].map(function(cf){
           var raw = (r[cf[1]]==null) ? "" : String(r[cf[1]]);
           return {
-            label: cf[0], ph: "0", value: raw,
+            label: cf[0], ph: "0", ph2: ({ct:"移動費",cl:"宿泊費",co:"その他費"})[cf[1]], value: raw,
             onInput: function(ev){
               var patch = {}; patch[cf[1]] = ev.target.value.replace(/[^0-9]/g,"").slice(0,8);
               self.setField(m.id, patch);
