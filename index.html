@@ -4157,7 +4157,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
         <sc-for list="{{ bulkRows }}" as="bk" hint-placeholder-count="6">
           <div style="flex:none;position:relative;display:flex;flex-direction:column;gap:3px;padding:5px 7px 5px 10px;border-radius:10px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)">
             <span style="position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:2px;background:{{ bk.bar }}"></span>
-            <div style="display:flex;align-items:center;gap:6px;min-width:0;height:26px">
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;height:28px">
               <span style="flex:none;width:54px;font-size:12px;font-weight:800;color:{{ bk.dateInk }};font-variant-numeric:tabular-nums;white-space:nowrap">{{ bk.date }}</span>
               <sc-if value="{{ bk.hasCrest }}" hint-placeholder-val="{{ false }}">
                 <span role="img" aria-label="{{ bk.crestLabel }}" style="flex:none;width:22px;height:20px;background-image:{{ bk.crestBg }};background-size:{{ bk.crestSize }};background-position:center;background-repeat:no-repeat"></span>
@@ -4165,9 +4165,9 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
               <span style="flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ bk.opp }}</span>
               <span style="flex:none;font-size:11px;font-weight:800;color:{{ bk.scoreInk }};font-variant-numeric:tabular-nums">{{ bk.score }}</span>
               <span style="flex:none;font-size:9.5px;color:rgba(255,255,255,.45)">{{ bk.extra }}</span>
-              <div style="flex:none;display:flex;gap:3px">
+              <div style="flex:none;display:flex;gap:4px">
                 <sc-for list="{{ bk.stats }}" as="sb" hint-placeholder-count="4">
-                  <button sc-camel-on-click="{{ sb.onTap }}" aria-label="{{ sb.label }}" style="width:27px;height:26px;padding:0;border-radius:8px;border:1px solid {{ sb.bd }};background:{{ sb.bg }};color:{{ sb.fg }};font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer">{{ sb.glyph }}</button>
+                  <button sc-camel-on-click="{{ sb.onTap }}" aria-label="{{ sb.label }}" style="width:31px;height:28px;padding:0;border-radius:8px;border:1px solid {{ sb.bd }};background:{{ sb.bg }};color:{{ sb.fg }};font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer">{{ sb.glyph }}</button>
                 </sc-for>
               </div>
             </div>
@@ -4182,6 +4182,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
             </div>
           </div>
         </sc-for>
+        <div style="flex:none;height:76px"></div>
       </div>
     </sc-if>
 
@@ -4705,13 +4706,13 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
     <button sc-camel-on-click="{{ toggleBulk }}" style="height:44px;padding:0 14px;min-width:96px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:{{ bulkBtnBg }};backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.5),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 0 0 0 .5px rgba(255,255,255,.14),0 10px 22px -12px rgba(0,0,0,.7);border:0;color:{{ bulkBtnFg }};font-size:12px;font-weight:700;font-family:inherit;white-space:nowrap;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1)" style-active="transform:scale(.96);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ bulkBtnLabel }}</button>
     <sc-if value="{{ bulkOff }}" hint-placeholder-val="{{ true }}">
     <button sc-camel-on-click="{{ toggleAll }}" style="height:44px;padding:0 14px;min-width:118px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.09);backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 .5px 0 rgba(255,255,255,.34),inset 0 0 0 .5px rgba(255,255,255,.14),0 10px 22px -12px rgba(0,0,0,.7);border:0;color:rgba(255,255,255,.92);font-size:12px;font-weight:700;font-family:inherit;white-space:nowrap;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.96);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ bulkLabel }}</button>
+    </sc-if>
     <button sc-camel-on-click="{{ jumpTop }}" aria-label="一番上へ" style="width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.09);backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 1px 0 rgba(255,255,255,.3);color:rgba(255,255,255,.8);cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.94);transition:transform .09s cubic-bezier(.32,.72,0,1)">
       <svg width="17" height="17" sc-camel-view-box="0 0 24 24" fill="none"><path d="M5 14.5 12 8l7 6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
     </button>
     <button sc-camel-on-click="{{ jumpBottom }}" aria-label="一番下へ" style="width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.09);backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 1px 0 rgba(255,255,255,.3);color:rgba(255,255,255,.8);cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.94);transition:transform .09s cubic-bezier(.32,.72,0,1)">
       <svg width="17" height="17" sc-camel-view-box="0 0 24 24" fill="none"><path d="M5 9.5 12 16l7-6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
     </button>
-    </sc-if>
   </div>
   </sc-if>
 
@@ -8707,10 +8708,18 @@ class Component extends DCLogic {
       var more = pls.length - used;
       var dow = String(m.dow).split("・")[0];
       function mk(flag, key, v){
+        var tid = flag==="mv" ? (mvP && mvP.id) : (stP && stP.id);
         self.setPlan(m.id, function(list){
-          var t = list.filter(function(p){ return p[flag]; })[0];
-          if(t){ t[key]=v; if(key==="n") t.t=[]; if(!v && !t.mv !== !t.st && !t.n && !t.h && !(t.t&&t.t.length)) return list.filter(function(p){ return p!==t; }); }
-          else if(v){ var np={id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), o:0, mv:flag==="mv", st:flag==="st", t:[], n:"", h:""}; np[key]=v; list.push(np); }
+          var t = tid ? list.filter(function(p){ return p.id===tid; })[0] : null;
+          if(t){
+            /* 一覧に出ていた文字（旧形式の手段ボタン由来）を書き換える時だけ、手段ボタンの値を捨てる */
+            if(key==="n" && !t.n) t.t=[];
+            t[key]=v;
+            /* 空にした時、他に何も入っていない「当日」の計画だけ消す（前日・翌日などの計画は残す） */
+            if(!v && t.o===0 && !t.mv !== !t.st && !t.n && !t.h && !(t.t&&t.t.length)) return list.filter(function(p){ return p!==t; });
+          }else if(v){
+            var np={id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), o:0, mv:flag==="mv", st:flag==="st", t:[], n:"", h:""}; np[key]=v; list.push(np);
+          }
           return list;
         });
       }
@@ -8855,7 +8864,7 @@ class Component extends DCLogic {
       bulkBtnLabel: this.state.bulk ? "編集を終える" : "一括編集",
       bulkBtnBg: this.state.bulk ? "linear-gradient(180deg,rgba(240,198,74,.42),rgba(240,198,74,.2))" : "rgba(255,255,255,.09)",
       bulkBtnFg: this.state.bulk ? "#fff1c2" : "rgba(255,255,255,.92)",
-      toggleBulk: function(){ self.haptic(10); self.setState({bulk:!self.state.bulk, exp:{}}); if(self.scrollRef.current) self.scrollRef.current.scrollTop=0; },
+      toggleBulk: function(){ self.haptic(10); self.setState({bulk:!self.state.bulk}); if(self.scrollRef.current) self.scrollRef.current.scrollTop=0; },
       isHome: tb==="home",
       isDash: tb==="dash",
       isCal: tb==="cal",
