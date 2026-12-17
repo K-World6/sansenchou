@@ -4176,7 +4176,11 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
                 <span role="img" aria-label="{{ bk.crestLabel }}" style="flex:none;width:26px;height:24px;background-image:{{ bk.crestBg }};background-size:contain;background-position:center;background-repeat:no-repeat"></span>
               </sc-if>
               <span style="flex:1;min-width:0;font-size:12px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ bk.opp }}</span>
-              <span style="flex:none;font-size:11px;font-weight:800;color:{{ bk.scoreInk }};font-variant-numeric:tabular-nums">{{ bk.score }}</span>
+              <sc-if value="{{ bk.hasScore }}" hint-placeholder-val="{{ false }}">
+                <span class="vg-shineHost" style="flex:none;display:flex;align-items:center;gap:3px;padding:3px 8px;border-radius:7px;background:{{ bk.ocBadge }};animation:{{ bk.shineAnim }};box-shadow:inset 0 0 0 .6px {{ bk.ocBd }},0 1px 3px rgba(0,0,0,.5);font-size:13px;font-weight:800;line-height:1;color:{{ bk.ocMark }};font-variant-numeric:tabular-nums">
+                  <span>{{ bk.gf }}</span><svg sc-camel-view-box="0 0 16 16" width="10" height="10" aria-hidden="true" style="flex:none;overflow:visible"><path d="{{ bk.ocPath }}" fill="{{ bk.ocFill }}" stroke="{{ bk.ocMark }}" stroke-width="2.4" stroke-linejoin="round"></path></svg><span>{{ bk.ga }}</span>
+                </span>
+              </sc-if>
               <div style="flex:none;display:flex;gap:2px">
                 <sc-for list="{{ bk.stats }}" as="sb" hint-placeholder-count="4">
                   <button sc-camel-on-click="{{ sb.onTap }}" aria-label="{{ sb.label }}" style="width:24px;height:28px;padding:0;border-radius:7px;border:1px solid {{ sb.bd }};background:{{ sb.bg }};color:{{ sb.fg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer">{{ sb.glyph }}</button>
@@ -8737,8 +8741,13 @@ class Component extends DCLogic {
         dateInk: self.dateTone(m),
         hasCrest: cf.has, crestBg: cf.bg, crestSize: cf.size||"contain", crestLabel: cf.label,
         opp: m.opp,
-        score: oc ? (m.result.gf+"-"+m.result.ga) : "",
-        scoreInk: oc==="win" ? "#ffd76a" : (oc==="lose" ? "#ff8f84" : "#c9d6e6"),
+        hasScore: !!oc, gf: oc ? m.result.gf : "", ga: oc ? m.result.ga : "",
+        ocPath: (oc==="draw") ? "M8 1.6L14.6 13.6H1.4Z" : "M1.8 8a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z",
+        ocFill: (oc==="lose") ? "#ffffff" : "none",
+        ocMark: ({win:"#3a2a00",lose:"#ffffff",draw:"#1f252d"})[oc] || "#fff",
+        ocBadge: ({win:"linear-gradient(105deg,transparent 34%,rgba(255,255,255,.95) 50%,transparent 66%) 0 0/260% 100% no-repeat,linear-gradient(160deg,#fff1b8,#f2c94c 45%,#c9961c)",lose:"linear-gradient(160deg,#3a3f47,#15181d 60%,#050608)",draw:"linear-gradient(160deg,#eef1f5,#b9c1cb 60%,#949eaa)"})[oc] || "none",
+        ocBd: ({win:"rgba(255,244,200,.9)",lose:"rgba(255,255,255,.28)",draw:"rgba(255,255,255,.75)"})[oc] || "transparent",
+        shineAnim: (oc==="win") ? ("vgShine "+(3.6+(self.hash01(m.id+"a")*2.4)).toFixed(1)+"s ease-in-out "+(-self.hash01(m.id)*6).toFixed(1)+"s infinite") : "none",
         stats: self.ORDER.map(function(k){
           var on = r.s===k, c = self.STATUS_COLOR[k];
           return {
