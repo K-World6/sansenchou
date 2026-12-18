@@ -4992,7 +4992,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
       <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 30px 16px;border-radius:18px;background:linear-gradient(165deg,rgba(30,44,72,.9),rgba(10,18,34,.94));backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);border:1px solid rgba(255,255,255,.22);box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2)">
         <div style="position:relative;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)">
           <span class="vg-orbit" aria-hidden="true" style="--r:50%;--w:2.4px;--c:#f0c64a;--d:1.8s"><i></i></span>
-          <span aria-hidden="true" style="position:absolute;inset:0;display:grid;place-items:center;font-family:'Yuji Syuku','Shippori Mincho','Hiragino Mincho ProN',serif;font-size:30px;font-weight:700;color:#f0c64a;text-shadow:0 0 10px rgba(240,198,74,.35)">参</span>
+          <span role="img" aria-label="ベガルタ仙台エンブレム" style="position:absolute;inset:9px;background-image:{{ crestBg }};background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))"></span>
         </div>
         <div style="font-size:12px;font-weight:700;letter-spacing:.14em;color:#ffe9ac">読み込み中…</div>
       </div>
@@ -5211,7 +5211,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
 </div>
 
 </x-dc>
-<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:430,&quot;height&quot;:932},&quot;crestSrc&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;img/crest.png&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;素材&quot;},&quot;headerBg&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;img/header.jpeg&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;素材&quot;},&quot;gateBg&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;img/sched-bg.jpeg&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;素材&quot;},&quot;demoFill&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;確認用&quot;},&quot;haptics&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;挙動&quot;},&quot;touchFx&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;挙動&quot;},&quot;showScores&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;挙動&quot;}}">
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:430,&quot;height&quot;:932},&quot;crestSrc&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;crest/vs_l.png&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;素材&quot;},&quot;headerBg&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;img/header.jpeg&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;素材&quot;},&quot;gateBg&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;img/sched-bg.jpeg&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;素材&quot;},&quot;demoFill&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;確認用&quot;},&quot;haptics&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;挙動&quot;},&quot;touchFx&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;挙動&quot;},&quot;showScores&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;挙動&quot;}}">
 class Component extends DCLogic {
   constructor(p){
     super(p);
@@ -9236,7 +9236,7 @@ class Component extends DCLogic {
           }
         };
       }),
-      crestBg: "url('" + (this.props.crestSrc || "img/crest.png") + "')",
+      crestBg: "url('" + (this.props.crestSrc || "crest/vs_l.png") + "')",
       headerBg: "linear-gradient(180deg,rgba(14,13,10,.72),rgba(14,13,10,.82)),url('" + (this.props.headerBg || "img/header.jpeg") + "')",
       gateBg: "radial-gradient(125% 85% at 50% 34%,rgba(27,49,87,.82) 0%,rgba(18,33,61,.91) 44%,rgba(10,21,39,.975) 100%),url('" + (this.props.gateBg || "img/sched-bg.jpeg") + "')",
       gateLead: gateLead,
