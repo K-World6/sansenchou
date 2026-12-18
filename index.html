@@ -5648,14 +5648,28 @@ class Component extends DCLogic {
     }catch(e){}
     return out;
   }
-  saveRec(rec, id){
+  saveRec(rec, id, patch){
     if(this.props.demoFill) return; /* サンプル表示中は実データを上書きしない */
     var key = this.seasonById(this.state.seasonId).key;
     var prev = {}; try{ prev = JSON.parse(localStorage.getItem(key)||"{}")||{}; }catch(e){}
     /* 変えた試合だけを端末の最新の記録に反映する（別タブや同期で増えた記録を、古い画面の状態で消さないため） */
     if(id!=null){
       var next = {}; for(var k in prev){ if(prev.hasOwnProperty(k)) next[k]=prev[k]; }
-      if(rec[id]) next[id]=rec[id]; else delete next[id];
+      if(patch!=null){
+        /* 変更内容は、端末に保存されている最新のその試合の記録に当てる（別タブの入力を消さない） */
+        var base = prev[id], cur = {};
+        if(typeof base==="string") cur = {s:base};
+        else if(base && typeof base==="object"){ for(var q in base) cur[q]=base[q]; }
+        var pt = (typeof patch==="function") ? patch(cur) : patch;
+        for(var p in pt) cur[p]=pt[p];
+        for(var z in cur){ var v=cur[z]; if(v===""||v==null||(Array.isArray(v)&&v.length===0)) delete cur[z]; }
+        if(Object.keys(cur).length) next[id]=cur; else delete next[id];
+        if(JSON.stringify(next[id]||null)!==JSON.stringify(rec[id]||null)){
+          var self=this; setTimeout(function(){ self.setState({rec:self.recFor(self.state.seasonId)}); }, 0);
+        }
+      } else {
+        if(rec[id]) next[id]=rec[id]; else delete next[id];
+      }
       rec = next;
     }
     try{ localStorage.setItem(key, JSON.stringify(rec)); }
@@ -5718,7 +5732,7 @@ class Component extends DCLogic {
     }).catch(function(e){
       /* 一度ログインした端末で、電波が悪くLINEやサーバーに届かないだけなら、端末の記録でそのまま開く */
       var emsg=String((e && e.message) || e);
-      var netErr = (typeof navigator!=="undefined" && navigator.onLine===false) || /接続できませんでした|時間がかかっています|timeout|no-sync|Failed to fetch|Load failed|NetworkError|network/i.test(emsg);
+      var netErr = (typeof navigator!=="undefined" && navigator.onLine===false) || /接続できませんでした|時間がかかっています|timeout|no-sync|Failed to fetch|Load failed|NetworkError|network|offline|internet connection|LINEログインに失敗しました$/i.test(emsg);
       if(!link && netErr && self.ls("vegalta-mode")==="cloud" && self.hasCloudSession() && self.state.gate!=="pending"){
         self.setState({gate:null, gateBusy:false, gateMsg:"", syncState:"offline"});
         self.toast("オフラインのため、この端末の記録を表示しています");
@@ -7188,20 +7202,32 @@ class Component extends DCLogic {
       +"まずは参戦予定を入れてみてください。\n"
       +"ほかにも便利な機能があるので、ぜひ使ってみてください。\n\n"
       +"▼このリンクから参加できます（あなた専用の招待リンクです）\n"+url;
+    var u="https://line.me/R/share?text="+encodeURIComponent(text);
     var fallback=function(){
-      var u="https://line.me/R/share?text="+encodeURIComponent(text);
       try{ if(window.liff && window.liff.openWindow && self._liffReady){ window.liff.openWindow({url:u, external:false}); return; } }catch(e){}
-      location.href=u;
+      /* アプリの画面を置き換えないよう、別の画面で開く */
+      var w=null; try{ w=window.open(u, "_blank"); }catch(e){}
+      if(!w) location.href=u;
     };
-    try{
-      if(window.liff && self._liffReady && window.liff.isApiAvailable && window.liff.isApiAvailable("shareTargetPicker")){
-        window.liff.shareTargetPicker([{type:"text", text:text}]).then(function(res){
-          if(res) self.toast("送りました");
-        }).catch(function(){ fallback(); });
-        return;
-      }
-    }catch(e){}
-    fallback();
+    var go=function(){
+      try{
+        if(window.liff && self._liffReady && window.liff.isApiAvailable && window.liff.isApiAvailable("shareTargetPicker")){
+          window.liff.shareTargetPicker([{type:"text", text:text}]).then(function(res){
+            if(res) self.toast("送りました");
+          }).catch(function(){ fallback(); });
+          return;
+        }
+      }catch(e){}
+      fallback();
+    };
+    if(self._liffReady || !(window.VGSync && VGSync.liffId)){ go(); return; }
+    /* LINEの機能をまだ読み込んでいなければ、ここで準備してから送る */
+    var load = window.liff ? Promise.resolve() : new Promise(function(res,rej){
+      var sc=document.createElement("script"); sc.src="https://static.line-scdn.net/liff/edge/2/sdk.js";
+      sc.onload=res; sc.onerror=function(){ rej(new Error("sdk")); };
+      document.head.appendChild(sc);
+    });
+    load.then(function(){ return window.liff.init({liffId:VGSync.liffId}); }).then(function(){ self._liffReady=true; }).catch(function(){}).then(go);
   }
   /* 記録の控え（全シーズン）を文字にする／文字から戻す */
   backupText(){
@@ -7316,7 +7342,7 @@ class Component extends DCLogic {
       for(var z in cur){ var v=cur[z]; if(v===""||v==null||(Array.isArray(v)&&v.length===0)) delete cur[z]; }
       if(Object.keys(cur).length===0) delete rec[id]; else rec[id]=cur;
       return {rec:rec};
-    }, function(){ self.saveRec(self.state.rec, id); });
+    }, function(){ self.saveRec(self.state.rec, id, patch); });
   }
 
   filtered(list){
