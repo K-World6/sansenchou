@@ -3727,6 +3727,8 @@ main::after{content:"";display:block;flex:0 0 auto;width:100%;height:var(--padb,
 .vg-ttl{display:inline-block;text-shadow:none;color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(105deg,transparent 36%,rgba(255,252,235,1) 50%,transparent 64%),linear-gradient(#f6d066,#f6d066);background-size:260% 100%,100% 100%;background-repeat:no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.95));animation:vgShine 4.2s ease-in-out .8s infinite}
 html.vg-typing .vg-shell::before,html.vg-typing .vg-breathe,html.vg-typing .vg-next,html.vg-typing .vg-ttl,html.vg-typing .vg-shineHost,html.vg-typing .vg-gtitle,html.vg-typing .vg-orbit>i,
 html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scrolling .vg-next,html.vg-scrolling .vg-ttl,html.vg-scrolling .vg-shineHost,html.vg-scrolling .vg-gtitle,html.vg-scrolling .vg-orbit>i{animation-play-state:paused !important}
+/* 読み込みパネルの光は、スクロール中・入力中も止めない */
+html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-play-state:running !important}
 /* LINEアプリ内で開いたとき、LINEの上部バーと見出しパネルが被らないよう少し下げる */
 @media (max-width:699px){html.vg-inline .vg-shell > header{top:calc(env(safe-area-inset-top, 0px) + 9px) !important}}
 @media (prefers-reduced-motion:reduce){
@@ -4993,7 +4995,7 @@ html.vg-scrolling .vg-shell::before,html.vg-scrolling .vg-breathe,html.vg-scroll
     <div role="status" aria-live="polite" style="position:absolute;left:0;right:0;top:34%;z-index:95;display:flex;justify-content:center;pointer-events:none;animation:fadeIn .25s ease-out .3s both">
       <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 30px 16px;border-radius:18px;background:linear-gradient(165deg,rgba(30,44,72,.9),rgba(10,18,34,.94));backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);border:1px solid rgba(255,255,255,.22);box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2)">
         <div style="position:relative;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)">
-          <span class="vg-orbit" aria-hidden="true" style="--r:50%;--w:2.4px;--c:#f0c64a;--d:1.8s"><i></i></span>
+          <span class="vg-orbit vg-ld" aria-hidden="true" style="--r:50%;--w:2.4px;--c:#f0c64a;--d:1.8s"><i></i></span>
           <span role="img" aria-label="ベガルタ仙台エンブレム" style="position:absolute;inset:9px;background-image:{{ crestBg }};background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))"></span>
         </div>
         <div style="font-size:12px;font-weight:700;letter-spacing:.14em;color:#ffe9ac">読み込み中…</div>
@@ -9033,7 +9035,7 @@ class Component extends DCLogic {
         if(!window.VGSync) return;
         self.setState({delAsk:true, delAgree:false});
       },
-      loadingOn: (this.state.tab==="wall" && !!this.state.wallBusy) || (this.state.tab==="comm" && !!this.state.user && !this.state.shared && !this.state.sharedErr) || this.state.syncState==="syncing",
+      loadingOn: (this.state.tab==="wall" && !!this.state.wallBusy) || (this.state.tab==="comm" && !!this.state.user && !this.state.shared && !this.state.sharedErr) || (this.state.syncState==="syncing" && !!this.state.acct),   /* 同期は裏で頻繁に走るので、マイページで手動同期した時だけ出す */
       delAskOpen: !!this.state.delAsk,
       delAgreeOn: !!this.state.delAgree,
       delCancel: function(){ self.haptic(6); self.setState({delAsk:false, delAgree:false}); },
