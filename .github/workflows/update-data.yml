@@ -1,0 +1,39 @@
+# 毎週月曜の朝（日本時間6時）に Football LAB から J2 の結果・日程・順位表・データ分析を取り込み、
+# 変更があれば index.html をコミットして GitHub Pages に反映する。手動実行もできる（Actions → Run workflow）。
+name: update-data
+on:
+  schedule:
+    - cron: "0 21 * * 0"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Football LAB から取り込む
+        run: python3 .github/scripts/update_data.py
+      - name: ページの文法チェック
+        run: |
+          node -e "const s=require('fs').readFileSync('index.html','utf8');const m=s.match(/<script[^>]*text\/x-dc[^>]*>([\s\S]*?)<\/script>/);require('fs').writeFileSync('/tmp/dc.js',m[1])"
+          node --check /tmp/dc.js
+      - name: 変更があればコミットして公開
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then echo "変更なし"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "試合結果・順位表・データ分析を自動更新（Football LAB）"
+          git push
+          # GITHUB_TOKEN での push でも確実にページを作り直す
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
