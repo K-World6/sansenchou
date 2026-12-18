@@ -4032,9 +4032,12 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
         <svg sc-camel-view-box="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><path d="M3.6 8.2A1.6 1.6 0 0 1 5.2 6.6h13.6a1.6 1.6 0 0 1 1.6 1.6v1.9a2.1 2.1 0 0 0 0 4.2v1.5a1.6 1.6 0 0 1-1.6 1.6H5.2a1.6 1.6 0 0 1-1.6-1.6v-1.5a2.1 2.1 0 0 0 0-4.2V8.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M13.2 9.1v5.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="1.6 2.2"></path></svg>
         Jチケット
       </a>
-      <button sc-camel-on-click="{{ openAcct }}" style="flex:none;height:26px;padding:0 6px;display:flex;align-items:center;gap:3px;border-radius:10px;border:1px solid rgba(240,198,74,.45);background:linear-gradient(180deg,rgba(240,198,74,.26),rgba(240,198,74,.10));box-shadow:inset 0 .8px 0 rgba(255,255,255,.45);color:#f6d066;font-size:9.5px;font-weight:800;letter-spacing:-.05em;font-family:inherit;white-space:nowrap;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.94);transition:transform .09s cubic-bezier(.32,.72,0,1)">
+      <button sc-camel-on-click="{{ openAcct }}" style="position:relative;flex:none;height:26px;padding:0 6px;display:flex;align-items:center;gap:3px;border-radius:10px;border:1px solid rgba(240,198,74,.45);background:linear-gradient(180deg,rgba(240,198,74,.26),rgba(240,198,74,.10));box-shadow:inset 0 .8px 0 rgba(255,255,255,.45);color:#f6d066;font-size:9.5px;font-weight:800;letter-spacing:-.05em;font-family:inherit;white-space:nowrap;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.94);transition:transform .09s cubic-bezier(.32,.72,0,1)">
         <svg width="13" height="13" sc-camel-view-box="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.4" r="3.7" stroke="currentColor" stroke-width="1.8"></circle><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
         マイページ
+        <sc-if value="{{ syncWarn }}" hint-placeholder-val="{{ false }}">
+          <span aria-label="未同期の記録があります" style="position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:50%;background:#e8a23c;box-shadow:0 0 0 1.5px rgba(9,14,26,.95)"></span>
+        </sc-if>
       </button>
     </div>
     <div style="position:relative;z-index:1;display:flex;gap:7px;margin-top:var(--m2,4px);transition:margin-top .34s cubic-bezier(.32,.72,0,1)">
@@ -4078,6 +4081,13 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
 
 
     <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{ nextOn }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:none;display:flex;align-items:center;gap:8px;height:30px;padding:0 12px;margin-bottom:5px;border-radius:11px;background:rgba(9,14,26,.62);border:1px solid rgba(240,198,74,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)">
+        <span style="flex:none;font-size:10px;font-weight:700;letter-spacing:.06em;color:rgba(255,255,255,.55)">次の試合</span>
+        <span style="flex:1;min-width:0;font-size:12px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ nextWhen }}　{{ nextOpp }}</span>
+        <span style="flex:none;font-size:13px;font-weight:800;color:#ffdf8a;letter-spacing:.02em">{{ nextLeft }}</span>
+      </div>
+    </sc-if>
     <sc-if value="{{ hintOn }}" hint-placeholder-val="{{ false }}">
       <div style="flex:none;display:flex;align-items:center;gap:8px;padding:8px 6px 8px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(240,198,74,.28);margin-bottom:5px">
         <p style="flex:1;min-width:0;margin:0;font-size:11px;line-height:1.6;color:rgba(255,255,255,.82);text-wrap:pretty">カードをタップすると、移動・宿泊・費用などの参戦情報を入力できます。まとめて入力するなら、右下の「一括編集」が便利です。</p>
@@ -4487,7 +4497,7 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
     <sc-if value="{{ isCal }}" hint-placeholder-val="{{ false }}">
       <div class="vg-cal-grid">
       <sc-for list="{{ calMonths }}" as="cm" hint-placeholder-count="3">
-        <section style="flex:none;padding:0">
+        <section data-ym="{{ cm.ym }}" style="flex:none;padding:0">
           <h3 style="margin:0 0 7px 3px;font-family:'Yuji Syuku','Hiragino Kaku Gothic ProN',serif;font-size:15px;font-weight:700;letter-spacing:.04em;color:#f2d79c;text-shadow:0 1px 4px rgba(3,7,14,.95),0 0 2px rgba(3,7,14,.8)">{{ cm.label }}</h3>
           <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:0;border-left:1px solid rgba(255,255,255,.22);border-top:1px solid rgba(255,255,255,.22);border-radius:9px;overflow:hidden;clip-path:inset(0 round 7px)">
             <span style="text-align:center;font-size:10px;font-weight:800;padding:3px 0;border-right:1px solid rgba(255,255,255,.22);border-bottom:1px solid rgba(255,255,255,.22);text-shadow:0 1px 3px rgba(0,0,0,.8);color:#ff9d92">日</span>
@@ -4583,6 +4593,7 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
     <sc-if value="{{ isCost }}" hint-placeholder-val="{{ false }}">
       <sc-if value="{{ costEmpty }}" hint-placeholder-val="{{ false }}">
         <p style="margin:48px 8px;text-align:center;font-size:12.5px;line-height:1.9;color:rgba(255,255,255,.45)">まだ支出が記録されていません。<br>各試合の券をひらいて「かかった費用」を入力できます。</p>
+        <button sc-camel-on-click="{{ costGoHome }}" style="display:block;margin:-30px auto 0;height:36px;padding:0 18px;border-radius:12px;border:1px solid rgba(240,198,74,.4);background:linear-gradient(180deg,rgba(240,198,74,.24),rgba(240,198,74,.1));color:#ffe9ac;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">参戦帳で入力する</button>
       </sc-if>
       <sc-if value="{{ costHasData }}" hint-placeholder-val="{{ true }}">
       <div class="vg-cost-grid">
@@ -4972,7 +4983,7 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
           <section style="padding:12px 13px 13px;border-radius:18px;background:linear-gradient(rgba(255,255,255,.055),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.1)">
             <div style="display:flex;align-items:baseline;gap:7px">
               <span style="font-size:12.5px;font-weight:800;color:#ffe9ac;letter-spacing:.04em">端末間同期</span>
-              <span style="font-size:10px;color:rgba(255,255,255,.45)">iPhoneとPCで記録を共有</span>
+              <span style="font-size:10px;color:rgba(255,255,255,.45)">別の端末とも記録を共有</span>
             </div>
             <p style="margin:8px 0 0;font-size:11.5px;line-height:1.6;color:rgba(255,255,255,.72)">この端末は今、<b style="color:#fff">{{ acctState }}</b>。ログインすると記録がクラウドに保存され、別の端末でも同じ記録を見られます。</p>
             <sc-if value="{{ acctLoggedOut }}" hint-placeholder-val="{{ true }}">
@@ -4989,6 +5000,20 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
                   <button sc-camel-on-click="{{ openInBrowser }}" style="width:100%;min-height:52px;padding:8px 12px;border-radius:15px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;line-height:1.4">{{ openLabel }}<span style="display:block;font-size:10.5px;font-weight:600;color:rgba(255,255,255,.6)">{{ openHint }}</span></button>
                 </sc-if>
               </div>
+              <sc-if value="{{ syncWarnText }}" hint-placeholder-val="{{ false }}">
+                <p style="margin:8px 2px 0;font-size:10.5px;line-height:1.6;color:#f0c27a">{{ syncWarnText }}</p>
+              </sc-if>
+              <div style="display:flex;gap:6px;margin-top:10px">
+                <button sc-camel-on-click="{{ bkCopy }}" style="flex:1;height:34px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(255,255,255,.8);font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer">記録をコピー（控え）</button>
+                <button sc-camel-on-click="{{ bkToggle }}" style="flex:1;height:34px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(255,255,255,.8);font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer">控えから戻す</button>
+              </div>
+              <sc-if value="{{ bkOpen }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top:8px;padding:9px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)">
+                  <p style="margin:0 0 6px;font-size:10.5px;line-height:1.6;color:rgba(255,255,255,.65)">「記録をコピー」で控えた文字を貼り付けて「戻す」を押すと、控えの内容で上書きします（控えにない試合はそのまま残ります）。</p>
+                  <textarea value="{{ bkText }}" sc-camel-on-change="{{ bkInput }}" placeholder="ここに貼り付け" style="width:100%;box-sizing:border-box;height:70px;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:#fff;font-size:16px;font-family:inherit;resize:none"></textarea>
+                  <button sc-camel-on-click="{{ bkRestore }}" style="width:100%;height:36px;margin-top:6px;border-radius:11px;border:1px solid rgba(240,198,74,.4);background:linear-gradient(180deg,rgba(240,198,74,.24),rgba(240,198,74,.1));color:#ffe9ac;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">戻す</button>
+                </div>
+              </sc-if>
               <button sc-camel-on-click="{{ acctDelete }}" style="height:30px;margin:14px auto 0;padding:0 12px;display:block;border-radius:9px;border:1px solid rgba(192,87,79,.32);background:transparent;color:rgba(210,140,134,.82);font-size:10.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">アカウントと全記録を削除</button>
             </sc-if>
           </section>
@@ -7123,6 +7148,49 @@ class Component extends DCLogic {
   /* 文字列から 0〜1 の決まった値を作る（札ごとの光る周期をばらけさせる用） */
   hash01(str){ var h=2166136261; str=String(str); for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } return ((h>>>0)%1000)/1000; }
   /* 次に参戦を迎える試合（結果が未入力で、日付が今日以降の最初の1試合） */
+  scrollCalToNow(){
+    var main=this.scrollRef.current; if(!main || this.state.tab!=="cal" || this.state.calMonth) return;
+    var now=new Date(), ym=now.getFullYear()*100+now.getMonth()+1, el=null;
+    var secs=main.querySelectorAll("section[data-ym]");
+    for(var i=0;i<secs.length;i++){ if(parseInt(secs[i].getAttribute("data-ym"),10)>=ym){ el=secs[i]; break; } }
+    if(!el || el===secs[0]) return;
+    var pad=parseFloat(getComputedStyle(main).paddingTop)||0;
+    main.scrollTop += el.getBoundingClientRect().top - main.getBoundingClientRect().top - pad - 4;
+  }
+  /* 記録の控え（全シーズン）を文字にする／文字から戻す */
+  backupText(){
+    var out={app:"vegalta-sansenchou", v:1, at:new Date().toISOString(), seasons:{}};
+    var self=this;
+    this.SEASONS.forEach(function(s){ var r=self.loadRec(s.key); if(Object.keys(r).length) out.seasons[s.id]=r; });
+    return JSON.stringify(out);
+  }
+  restoreBackup(text){
+    var o=null; try{ o=JSON.parse(String(text).trim()); }catch(e){}
+    if(!o || o.app!=="vegalta-sansenchou" || !o.seasons || typeof o.seasons!=="object"){ this.toast("控えの文字を読み取れませんでした"); return; }
+    var self=this, n=0;
+    this.SEASONS.forEach(function(s){
+      var b=o.seasons[s.id]; if(!b || typeof b!=="object") return;
+      var prev=self.loadRec(s.key), next={}, k;
+      for(k in prev) next[k]=prev[k];
+      for(k in b){ if(b[k] && typeof b[k]==="object"){ next[k]=b[k]; n++; } }
+      try{ localStorage.setItem(s.key, JSON.stringify(next)); }catch(e){ self.toast("端末に保存できませんでした"); return; }
+      if(window.VGSync && VGSync.stamp) VGSync.stamp(s.key, prev, next);
+      self.lsSet(s.key+"::at", String(Date.now()));
+    });
+    this.setState({rec:this.recFor(this.state.seasonId), bkOpen:false, bkText:""});
+    if(window.VGSync && this.state.user) VGSync.schedulePush();
+    this.toast(n ? (n+"試合分の記録を戻しました") : "戻す記録がありませんでした");
+  }
+  /* 参戦帳の上に出す「次の試合まであと○日」 */
+  nextInfo(){
+    var id=this.nextMatchId(); if(!id) return null;
+    var m=this.matches().filter(function(x){ return x.id===id; })[0]; if(!m) return null;
+    var d=String(m.date).split("/"), now=new Date();
+    var t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+    var tm=new Date(m.year, parseInt(d[0],10)-1, parseInt(d[1],10)).getTime();
+    var n=Math.round((tm-t0)/86400000);
+    return {when:m.date+"("+m.dow+")", opp:m.opp, left: n<=0 ? "今日" : (n===1 ? "明日" : "あと"+n+"日"), home:!!m.home};
+  }
   nextMatchId(){
     var all=this.matches(), now=new Date(), t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
     for(var i=0;i<all.length;i++){
@@ -7849,7 +7917,7 @@ class Component extends DCLogic {
         cells.push(cell);
       }
       while(cells.length%7!==0) cells.push({n:"", om:true, tone:"rgba(255,255,255,.18)", bg:"transparent", bd:"rgba(255,255,255,.16)", opp:"", hasM:false, glyph:"", gcolor:"transparent", onTap:null});
-      return {label:cm.y+"年 "+cm.mo+"月", cells:cells};
+      return {label:cm.y+"年 "+cm.mo+"月", ym:String(cm.k), cells:cells};
     });
     var cd=null;
     if(this.state.calId){
@@ -9057,6 +9125,8 @@ class Component extends DCLogic {
           /* 開いている画面を閉じてからタブを移す */
           self.enterAgain({tab:t.id, calId:null, prefSheet:null, sheet:null, sheetOut:false, acct:false, legal:null, shot:null, mapZoom:100, mapPanX:0, mapPanY:0, backCal:null});
           if(self.scrollRef.current) self.scrollRef.current.scrollTop = 0;
+          /* カレンダーは今月（無ければ次に試合のある月）から見せる */
+          if(t.id==="cal") setTimeout(function(){ self.scrollCalToNow(); }, 60);
         }
       };
     });
@@ -9093,6 +9163,8 @@ class Component extends DCLogic {
       hasScope: (tb==="dash" && this.state.dashView==="att")||tb==="cost"||tb==="map",
       showFilterBtn: !(tb==="dash"||tb==="cost"||tb==="map"||tb==="cal"),
       showAnaBtn: tb==="dash" && this.state.dashView==="ana",
+      nextOn: tb==="home" && !this.state.bulk && !!this.nextInfo(),
+      nextWhen: (this.nextInfo()||{}).when||"", nextOpp: (this.nextInfo()||{}).opp||"", nextLeft: (this.nextInfo()||{}).left||"",
       showMonthBtn: tb==="cal",
       monthLabel: (function(){
         var cm=self.state.calMonth;
@@ -9208,6 +9280,15 @@ class Component extends DCLogic {
           {k:"最終更新", v: at ? new Date(Number(at)).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "—"}
         ];
       })(),
+      syncWarn: !!this.state.user && (this.state.syncState==="error") || this.state.syncState==="offline",
+      syncWarnText: this.state.syncState==="offline" ? "オフラインで開いています。記録はこの端末に保存され、通信が戻ると送られます。"
+        : (this.state.syncState==="error" && this.state.user ? "まだ送れていない記録があります。通信が戻ると自動で送ります。" : ""),
+      bkOpen: !!this.state.bkOpen, bkText: this.state.bkText||"",
+      bkToggle: function(){ self.haptic(8); self.setState({bkOpen:!self.state.bkOpen}); },
+      bkInput: function(e){ self.setState({bkText:e.target.value}); },
+      bkCopy: function(){ self.haptic(10); self.copyText(self.backupText()); },
+      bkRestore: function(){ self.haptic(12); self.restoreBackup(self.state.bkText||""); },
+      costGoHome: function(){ self.haptic(8); self.enterAgain({tab:"home"}); if(self.scrollRef.current) self.scrollRef.current.scrollTop=0; },
       openAcct: function(){ self.haptic(10); self.setState({acct:true}); self.loadMembers(false); },
       closeAcct: function(){ self.haptic(6); self.setState({acct:false}); },
       acctToLogin: function(){ self.haptic(12); self.setState({acct:false, gate:"pick", gateMsg:""}); },
