@@ -6,16 +6,13 @@ on:
     - cron: "17 0 * * *"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-        with:
-          sparse-checkout: index.html
-          sparse-checkout-cone-mode: false
       - name: Supabase に問い合わせる
         run: |
           URL=$(grep -o 'https://[a-z0-9]*\.supabase\.co' index.html | head -1)
@@ -28,3 +25,14 @@ jobs:
             sleep 20
           done
           exit 1
+      # 公開リポジトリの定期実行は、60日間リポジトリに動きがないとGitHubに止められる。
+      # 毎月1日に小さな記録ファイルを更新して、止められないようにする
+      - name: 月1回、動作記録をコミット
+        if: ${{ github.event_name == 'schedule' }}
+        run: |
+          [ "$(date -u +%d)" = "01" ] || exit 0
+          date -u +%Y-%m-%dT%H:%MZ > .github/last-alive.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/last-alive.txt
+          git commit -m "定期実行の動作記録（月1回）" && git push

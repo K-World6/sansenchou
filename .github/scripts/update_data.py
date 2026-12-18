@@ -102,7 +102,7 @@ def analysis(year, league):
 
 
 def matches(team):
-    html = fetch(f"{BASE}/{team}/match/")
+    html = fetch(f"{BASE}/{team}/match/?year={SEASON['year']}")
     tb = html[html.find("<tbody>"):html.find("</tbody>")]
     out = {}
     for r in re.findall(r"<tr>(.*?)</tr>", tb, re.S):
