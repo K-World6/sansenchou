@@ -2490,7 +2490,11 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
   /* 試合ごとの更新時刻と削除印（{id:{t:時刻, d:1=削除}}）。
      シーズン単位の新旧判定だと、古い端末で1試合だけ直したときに他の試合まで古い内容に戻ってしまい、
      また消した記録がクラウドから復活してしまうため、試合単位で新しい方を採る */
-  var META = "__meta";
+  var META = "__meta", META_AT = "__metaAt";
+  function stripReserved(o){
+    var out = {}; for(var k in o){ if(o.hasOwnProperty(k) && !(k.charAt(0)==="_" && k.charAt(1)==="_")) out[k] = o[k]; }
+    return out;
+  }
   function metaKey(k){ return k+"::mt"; }
   function readMeta(k){ try{ var r=ls(metaKey(k)); var o=r?JSON.parse(r):null; return (o && typeof o==="object") ? o : null; }catch(e){ return null; } }
   function writeMeta(k,m){ lsSet(metaKey(k), JSON.stringify(m||{})); }
@@ -2563,12 +2567,14 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
 
       SEASONS.forEach(function(s){
         var localAt = getAt(s.key), r = remote[s.id], remoteAt = r ? r.at : 0;
-        var localRec = localDoc(s.key), remoteRaw = r ? (r.records||{}) : {};
+        var localRec = stripReserved(localDoc(s.key)), remoteRaw = r ? (r.records||{}) : {};
         var remoteRec = {}, remoteMeta = {};
         for(var rk in remoteRaw){ if(remoteRaw.hasOwnProperty(rk)){
           if(rk===META){ if(remoteRaw[rk] && typeof remoteRaw[rk]==="object") remoteMeta = remoteRaw[rk]; }
-          else remoteRec[rk] = remoteRaw[rk];
+          else if(rk.charAt(0)!=="_" || rk.charAt(1)!=="_") remoteRec[rk] = remoteRaw[rk];
         }}
+        /* 古い版のアプリが __meta をそのまま書き戻した場合、試合ごとの時刻は信用できないので使わない */
+        if(r && parseInt(remoteRaw[META_AT],10) !== remoteAt) remoteMeta = {};
         var merged, mergedAt;
         if(cloudWins){
           /* 別のアカウントに切り替わった：クラウド側を採用。端末に残っていた記録は消さずに控えを取っておく */
@@ -2576,7 +2582,10 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
           merged = {};
           for(var ck in remoteRec){ if(remoteRec.hasOwnProperty(ck) && !isEmptyRec(remoteRec[ck])) merged[ck]=remoteRec[ck]; }
           mergedAt = remoteAt || Date.now();
-          writeMeta(s.key, remoteMeta); lsDel(s.key+"::at0");
+          var cm = {};
+          for(var ck3 in merged){ if(merged.hasOwnProperty(ck3)) cm[ck3] = {t: (remoteMeta[ck3] && remoteMeta[ck3].t) || remoteAt}; }
+          for(var ck4 in remoteMeta){ if(remoteMeta.hasOwnProperty(ck4) && remoteMeta[ck4] && remoteMeta[ck4].d) cm[ck4] = remoteMeta[ck4]; }
+          writeMeta(s.key, cm); lsDel(s.key+"::at0");
           if(!sameRec(merged, localRec)){ lsSet(s.key, JSON.stringify(merged)); setAt(s.key, mergedAt); adopted = true; }
           return;
         }
@@ -2589,7 +2598,10 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
         if(!sameRec(merged, localRec)){ lsSet(s.key, JSON.stringify(merged)); setAt(s.key, mergedAt); adopted = true; }
         var doc = {}; for(var mk in merged){ if(merged.hasOwnProperty(mk)) doc[mk]=merged[mk]; }
         doc[META] = mm.meta;
-        if(!sameRec(doc, remoteRaw)){
+        var cmp = {}; for(var ck2 in remoteRaw){ if(remoteRaw.hasOwnProperty(ck2) && ck2!==META_AT) cmp[ck2]=remoteRaw[ck2]; }
+        if(!sameRec(doc, cmp) || parseInt(remoteRaw[META_AT],10) !== remoteAt){
+          if(mergedAt <= remoteAt) mergedAt = remoteAt + 1;
+          doc[META_AT] = mergedAt;
           pushes.push({ user_id:user.id, season_id:s.id, records:doc, updated_at:new Date(mergedAt).toISOString() });
         }
       });
@@ -5631,14 +5643,20 @@ class Component extends DCLogic {
     var out = {};
     try{
       var raw = localStorage.getItem(key);
-      if(raw){ var o=JSON.parse(raw); for(var k in o){ out[k] = (typeof o[k]==="string") ? {s:o[k]} : (o[k]||{}); } }
+      if(raw){ var o=JSON.parse(raw); for(var k in o){ if(k.charAt(0)==="_" && k.charAt(1)==="_") continue; out[k] = (typeof o[k]==="string") ? {s:o[k]} : (o[k]||{}); } }
     }catch(e){}
     return out;
   }
-  saveRec(rec){
+  saveRec(rec, id){
     if(this.props.demoFill) return; /* サンプル表示中は実データを上書きしない */
     var key = this.seasonById(this.state.seasonId).key;
     var prev = {}; try{ prev = JSON.parse(localStorage.getItem(key)||"{}")||{}; }catch(e){}
+    /* 変えた試合だけを端末の最新の記録に反映する（別タブや同期で増えた記録を、古い画面の状態で消さないため） */
+    if(id!=null){
+      var next = {}; for(var k in prev){ if(prev.hasOwnProperty(k)) next[k]=prev[k]; }
+      if(rec[id]) next[id]=rec[id]; else delete next[id];
+      rec = next;
+    }
     try{ localStorage.setItem(key, JSON.stringify(rec)); }
     catch(e){ this.toast("端末に保存できませんでした（空き容量やプライベートモードをご確認ください）"); return; }
     if(window.VGSync && VGSync.stamp) VGSync.stamp(key, prev, rec);
@@ -5698,7 +5716,9 @@ class Component extends DCLogic {
       });
     }).catch(function(e){
       /* 一度ログインした端末で、電波が悪くLINEやサーバーに届かないだけなら、端末の記録でそのまま開く */
-      if(!link && self.ls("vegalta-mode")==="cloud" && self.hasCloudSession() && self.state.gate!=="pending"){
+      var emsg=String((e && e.message) || e);
+      var netErr = (typeof navigator!=="undefined" && navigator.onLine===false) || /接続できませんでした|時間がかかっています|timeout|no-sync|Failed to fetch|Load failed|NetworkError|network/i.test(emsg);
+      if(!link && netErr && self.ls("vegalta-mode")==="cloud" && self.hasCloudSession() && self.state.gate!=="pending"){
         self.setState({gate:null, gateBusy:false, gateMsg:"", syncState:"offline"});
         self.toast("オフラインのため、この端末の記録を表示しています");
         return;
@@ -7039,6 +7059,9 @@ class Component extends DCLogic {
     /* オフラインで開いたあと通信が戻ったら、ログインと同期をやり直す */
     this._online = function(){ if(self0.state.syncState==="offline" && !self0.state.user) self0.lineBoot(); };
     window.addEventListener("online", this._online);
+    /* 別のタブで記録が変わったら、この画面にも反映する */
+    this._stor = function(e){ try{ if(e && e.key===self0.seasonById(self0.state.seasonId).key) self0.setState({rec:self0.recFor(self0.state.seasonId)}); }catch(x){} };
+    window.addEventListener("storage", this._stor);
     if(window.visualViewport){
       window.visualViewport.addEventListener("resize", this._fit);
       window.visualViewport.addEventListener("scroll", this._fit);
@@ -7270,7 +7293,7 @@ class Component extends DCLogic {
       for(var z in cur){ var v=cur[z]; if(v===""||v==null||(Array.isArray(v)&&v.length===0)) delete cur[z]; }
       if(Object.keys(cur).length===0) delete rec[id]; else rec[id]=cur;
       return {rec:rec};
-    }, function(){ self.saveRec(self.state.rec); });
+    }, function(){ self.saveRec(self.state.rec, id); });
   }
 
   filtered(list){
