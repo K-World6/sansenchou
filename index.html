@@ -8013,6 +8013,7 @@ class Component extends DCLogic {
     Object.keys(by).forEach(function(mid){
       var pr=pmap[mid]; if(!pr) return;
       var m=pr.m, ents=by[mid];
+      if(!self.filtered([m]).length) return;   /* ヘッダーのフィルター（参戦帳と共通。参戦状況は自分の記録で判定） */
       var going=ents.filter(function(e){ return e.status==="◎"||e.status==="○"; });
       var maybe=ents.filter(function(e){ return e.status==="△"; });
       if(!going.length && !maybe.length) return;
@@ -8938,7 +8939,7 @@ class Component extends DCLogic {
       isWall: tb==="wall",
       isComm: tb==="comm",
       hasScope: (tb==="dash" && this.state.dashView==="att")||tb==="cost"||tb==="map",
-      showFilterBtn: !(tb==="dash"||tb==="cost"||tb==="map"||tb==="comm"||tb==="cal"),
+      showFilterBtn: !(tb==="dash"||tb==="cost"||tb==="map"||tb==="cal"),
       showMonthBtn: tb==="cal",
       monthLabel: (function(){
         var cm=self.state.calMonth;
