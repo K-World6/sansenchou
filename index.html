@@ -2329,29 +2329,70 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
 
   /* 許可リスト：承認された人だけが記録・同期できる。承認状況はprofilesから読む（行がなければ未承認） */
   var access = null;   /* null=未確認 / {approved, admin} */
+  var accessErr = false; /* 直近の承認確認が通信エラーだったか */
   function checkAccess(){
     if(!sb || !user) return Promise.resolve(null);
     var uid = user.id;
-    return sb.from("profiles").select("approved, is_admin").eq("user_id", uid).maybeSingle().then(function(r){
+    return withTimeout(sb.from("profiles").select("approved, is_admin").eq("user_id", uid).maybeSingle(), 15000).then(function(r){
       if(!user || user.id!==uid) return null;
-      if(r && r.error){ return access; }
+      if(r && r.error){ accessErr = true; return access; }
+      accessErr = false;
       var d = r && r.data;
       access = {approved: !!(d && d.approved), admin: !!(d && d.is_admin)};
       if(cfg && cfg.onAccess) cfg.onAccess(access);
       return access;
-    }).catch(function(){ return access; });
+    }).catch(function(){ accessErr = true; return access; });
   }
-  function afterAuth(){
-    if(cfg && cfg.onAuth) cfg.onAuth(user ? {id:user.id, email:user.email} : null);
-    if(!user){ access = null; return; }
-    checkAccess().then(function(a){
+  /* 応答が返らないまま固まるのを防ぐ */
+  function withTimeout(p, ms){
+    return new Promise(function(res, rej){
+      var done = false, t = setTimeout(function(){ if(!done){ done = true; rej(new Error("timeout")); } }, ms);
+      Promise.resolve(p).then(function(v){ if(!done){ done = true; clearTimeout(t); res(v); } },
+                              function(e){ if(!done){ done = true; clearTimeout(t); rej(e); } });
+    });
+  }
+  /* 承認確認や同期が通信エラーで失敗したときは、間隔を空けながら自動でやり直す */
+  var accessRetryT = null, accessDelay = 5000, retryT = null, retryDelay = 10000;
+  function accessFlow(){
+    clearTimeout(accessRetryT); accessRetryT = null;
+    if(!user) return Promise.resolve(null);
+    return checkAccess().then(function(a){
       if(a && a.approved && ls("vegalta-invite")) lsDel("vegalta-invite");
       if(a && !a.approved && ls("vegalta-invite")){
         /* 招待リンクから来た人は、ここで自動承認される */
         return redeemInvite(ls("vegalta-invite")).then(function(ok){ return ok ? checkAccess() : a; });
       }
       return a;
-    }).then(function(a){ if(a && a.approved){ reconcile().catch(function(){}); touchSeen(); } });
+    }).then(function(a){
+      if(accessErr && user && !(a && a.approved)){
+        accessRetryT = setTimeout(accessFlow, accessDelay);
+        accessDelay = Math.min(accessDelay*2, 120000);
+        return a;
+      }
+      accessDelay = 5000;
+      if(a && a.approved){ reconcile().catch(function(){}); touchSeen(); }
+      return a;
+    });
+  }
+  function scheduleRetry(){
+    clearTimeout(retryT);
+    retryT = setTimeout(function(){ retryT = null; reconcile().catch(function(){}); }, retryDelay);
+    retryDelay = Math.min(retryDelay*2, 300000);
+  }
+  /* アプリに戻ったとき・通信が戻ったときに、送れていない記録を送り直す */
+  function resume(){
+    if(!sb || !user) return;
+    if(!access || !access.approved){ if(!accessRetryT) accessFlow(); return; }
+    schedulePush();
+  }
+  try{
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible") resume(); });
+  }catch(e){}
+  function afterAuth(){
+    if(cfg && cfg.onAuth) cfg.onAuth(user ? {id:user.id, email:user.email} : null);
+    if(!user){ access = null; clearTimeout(accessRetryT); accessRetryT = null; return; }
+    accessFlow();
   }
   function touchSeen(){
     if(!sb || !user) return;
@@ -2413,9 +2454,13 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
   }
   function listMembers(){
     if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
-    return sb.from("profiles").select("user_id, display_name, alias, approved, is_admin, team_id, updated_at, last_seen").limit(1000).then(function(r){
-      if(r.error) return {error:r.error.message};
-      return {rows:r.data||[]};
+    /* 最終利用時刻などは管理者用の関数から取る（関数がまだ無い環境では従来どおり表から読む） */
+    return sb.rpc("admin_list_members").then(function(r){
+      if(!r.error) return {rows:r.data||[]};
+      return sb.from("profiles").select("user_id, display_name, alias, approved, is_admin, team_id, updated_at, last_seen").limit(1000).then(function(r2){
+        if(r2.error) return {error:r2.error.message};
+        return {rows:r2.data||[]};
+      });
     });
   }
   function setApproval(uid, ok){
@@ -2434,22 +2479,66 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     }}
     return true;
   }
-  function mergeRecords(localRec, remoteRec, localNewer){
-    var out={}, k;
-    for(k in remoteRec){ if(remoteRec.hasOwnProperty(k) && !isEmptyRec(remoteRec[k])) out[k]=remoteRec[k]; }
-    for(k in localRec){ if(localRec.hasOwnProperty(k) && !isEmptyRec(localRec[k])){
-      if(!(k in out)) out[k]=localRec[k];
-      else if(localNewer) out[k]=localRec[k];
-    }}
-    return out;
+  /* キーの順番に左右されない比較（毎回の無駄な送信を防ぐ） */
+  function stableStr(v){
+    if(v===null || typeof v!=="object") return JSON.stringify(v);
+    if(Array.isArray(v)) return "["+v.map(stableStr).join(",")+"]";
+    return "{"+Object.keys(v).sort().map(function(k){ return JSON.stringify(k)+":"+stableStr(v[k]); }).join(",")+"}";
   }
-  function sameRec(a,b){ try{ return JSON.stringify(a)===JSON.stringify(b); }catch(e){ return false; } }
+  function sameRec(a,b){ try{ return stableStr(a)===stableStr(b); }catch(e){ return false; } }
 
+  /* 試合ごとの更新時刻と削除印（{id:{t:時刻, d:1=削除}}）。
+     シーズン単位の新旧判定だと、古い端末で1試合だけ直したときに他の試合まで古い内容に戻ってしまい、
+     また消した記録がクラウドから復活してしまうため、試合単位で新しい方を採る */
+  var META = "__meta";
+  function metaKey(k){ return k+"::mt"; }
+  function readMeta(k){ try{ var r=ls(metaKey(k)); var o=r?JSON.parse(r):null; return (o && typeof o==="object") ? o : null; }catch(e){ return null; } }
+  function writeMeta(k,m){ lsSet(metaKey(k), JSON.stringify(m||{})); }
+  /* 記録の保存時に呼ぶ：変わった試合に時刻を、消えた試合に削除印を付ける */
+  function stamp(k, prev, next){
+    var m = readMeta(k), now = Date.now(), id;
+    if(!m){
+      /* 試合単位の時刻を使い始める前の時刻を残しておく（未刻印の試合の新旧判定に使う） */
+      if(ls(k+"::at0")===null) lsSet(k+"::at0", String(getAt(k)));
+      m = {};
+    }
+    prev = prev || {}; next = next || {};
+    for(id in next){ if(next.hasOwnProperty(id) && !sameRec(next[id], prev[id])) m[id] = {t:now}; }
+    for(id in prev){ if(prev.hasOwnProperty(id) && !next.hasOwnProperty(id)) m[id] = {t:now, d:1}; }
+    writeMeta(k, m);
+  }
+  function legacyAt(k){ var a=ls(k+"::at0"); return a!==null ? (parseInt(a,10)||0) : getAt(k); }
+  /* 試合単位のマージ。戻り値 {rec, meta} */
+  function mergeByMatch(localRec, localMeta, localFallback, remoteRec, remoteMeta, remoteFallback){
+    var ids = {}, id, out = {}, meta = {};
+    [localRec, localMeta, remoteRec, remoteMeta].forEach(function(o){ for(var k in o){ if(o.hasOwnProperty(k)) ids[k]=1; } });
+    for(id in ids){
+      var lHas = localRec.hasOwnProperty(id) && !isEmptyRec(localRec[id]);
+      var rHas = remoteRec.hasOwnProperty(id) && !isEmptyRec(remoteRec[id]);
+      var lm = localMeta[id], rm = remoteMeta[id];
+      var lt = lm ? (lm.t||0) : (lHas ? localFallback : -1);
+      var rt = rm ? (rm.t||0) : (rHas ? remoteFallback : -1);
+      if(lt < 0 && rt < 0) continue;
+      var useLocal = lt >= rt;
+      var del = useLocal ? !!(lm && lm.d) || !lHas : !!(rm && rm.d) || !rHas;
+      var t = Math.max(useLocal ? lt : rt, 0);
+      if(del){ meta[id] = {t:t, d:1}; }
+      else { out[id] = useLocal ? localRec[id] : remoteRec[id]; meta[id] = {t:t}; }
+    }
+    return {rec:out, meta:meta};
+  }
+
+  var runSeq = 0;
   function reconcile(){
-    if(!sb || !user) return Promise.resolve();
-    if(!access || !access.approved) return Promise.resolve();
-    if(busy){ pendingAgain = true; return Promise.resolve(); }
+    if(!sb || !user) return Promise.resolve("skipped");
+    if(!access || !access.approved) return Promise.resolve("skipped");
+    if(busy){ pendingAgain = true; return Promise.resolve("busy"); }
     busy = true; status("syncing");
+    var run = ++runSeq;
+    /* 途中で応答が返らなくなっても「同期中」のまま固まらないようにする */
+    var guard = setTimeout(function(){
+      if(busy && run===runSeq){ runSeq++; busy = false; status("error"); scheduleRetry(); }
+    }, 45000);
 
     var SEASONS = (cfg && cfg.seasons) || [];
     var prevUid = ls("vegalta-last-uid");
@@ -2474,21 +2563,34 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
 
       SEASONS.forEach(function(s){
         var localAt = getAt(s.key), r = remote[s.id], remoteAt = r ? r.at : 0;
-        var localRec = localDoc(s.key), remoteRec = r ? (r.records||{}) : {};
+        var localRec = localDoc(s.key), remoteRaw = r ? (r.records||{}) : {};
+        var remoteRec = {}, remoteMeta = {};
+        for(var rk in remoteRaw){ if(remoteRaw.hasOwnProperty(rk)){
+          if(rk===META){ if(remoteRaw[rk] && typeof remoteRaw[rk]==="object") remoteMeta = remoteRaw[rk]; }
+          else remoteRec[rk] = remoteRaw[rk];
+        }}
         var merged, mergedAt;
         if(cloudWins){
+          /* 別のアカウントに切り替わった：クラウド側を採用。端末に残っていた記録は消さずに控えを取っておく */
+          if(docCount(localRec)>0) lsSet(s.key+"::backup-"+(prevUid||"x"), JSON.stringify(localRec));
           merged = {};
-          for(var rk in remoteRec){ if(remoteRec.hasOwnProperty(rk) && !isEmptyRec(remoteRec[rk])) merged[rk]=remoteRec[rk]; }
+          for(var ck in remoteRec){ if(remoteRec.hasOwnProperty(ck) && !isEmptyRec(remoteRec[ck])) merged[ck]=remoteRec[ck]; }
           mergedAt = remoteAt || Date.now();
+          writeMeta(s.key, remoteMeta); lsDel(s.key+"::at0");
           if(!sameRec(merged, localRec)){ lsSet(s.key, JSON.stringify(merged)); setAt(s.key, mergedAt); adopted = true; }
           return;
         }
-        if(docCount(localRec)===0 && docCount(remoteRec)===0) return;
-        merged = mergeRecords(localRec, remoteRec, localAt >= remoteAt);
+        var localMeta = readMeta(s.key) || {};
+        if(docCount(localRec)===0 && docCount(remoteRec)===0 && docCount(localMeta)===0 && docCount(remoteMeta)===0) return;
+        var mm = mergeByMatch(localRec, localMeta, legacyAt(s.key), remoteRec, remoteMeta, remoteAt);
+        merged = mm.rec;
         mergedAt = Math.max(localAt, remoteAt) || Date.now();
+        writeMeta(s.key, mm.meta); lsDel(s.key+"::at0");
         if(!sameRec(merged, localRec)){ lsSet(s.key, JSON.stringify(merged)); setAt(s.key, mergedAt); adopted = true; }
-        if(!sameRec(merged, remoteRec)){
-          pushes.push({ user_id:user.id, season_id:s.id, records:merged, updated_at:new Date(mergedAt).toISOString() });
+        var doc = {}; for(var mk in merged){ if(merged.hasOwnProperty(mk)) doc[mk]=merged[mk]; }
+        doc[META] = mm.meta;
+        if(!sameRec(doc, remoteRaw)){
+          pushes.push({ user_id:user.id, season_id:s.id, records:doc, updated_at:new Date(mergedAt).toISOString() });
         }
       });
 
@@ -2500,20 +2602,37 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
         : { data:null, error:null };
     }).then(function(res){
       if(res && res.error) throw res.error;
+      if(user) lsSet("vegalta-last-uid", user.id);
       return pushShared();
     }).then(function(res3){
+      if(run!==runSeq) return "stale";
+      clearTimeout(guard);
       if(res3 && res3.error) console.warn("[shared]", res3.error);
       busy = false;
       var now = Date.now();
       lsSet("vegalta-last-sync", String(now));
-      lsSet("vegalta-last-uid", user.id);
+      if(user) lsSet("vegalta-last-uid", user.id);
+      clearTimeout(retryT); retryT = null; retryDelay = 10000;
       status("ok");
       if(pendingAgain){ pendingAgain = false; schedulePush(); }
+      return "ok";
     }).catch(function(err){
+      if(run!==runSeq) throw err;
+      clearTimeout(guard);
       busy = false; status("error");
       console.error("[sync]", err);
       pendingAgain = false;
+      scheduleRetry();
       throw err;
+    });
+  }
+  /* 手動の「今すぐ同期」：承認確認が済んでいなければ先に確認する。結果を文字で返す */
+  function syncNow(){
+    if(!sb || !user) return Promise.resolve("nologin");
+    var p = (access && access.approved) ? Promise.resolve(access) : checkAccess();
+    return p.then(function(a){
+      if(!a || !a.approved) return accessErr ? "neterr" : "noaccess";
+      return reconcile();
     });
   }
 
@@ -2571,7 +2690,7 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
       if(res.error) return res.error.message||"unknown";
       return sb.auth.signOut().then(function(){
         lsDel("vegalta-mode"); lsDel("vegalta-last-uid"); lsDel("vegalta-last-sync");
-        ((cfg&&cfg.seasons)||[]).forEach(function(s){ lsDel(s.key); lsDel(atKey(s.key)); });
+        ((cfg&&cfg.seasons)||[]).forEach(function(s){ lsDel(s.key); lsDel(atKey(s.key)); lsDel(metaKey(s.key)); lsDel(s.key+"::at0"); });
         user = null;
         if(cfg && cfg.onAuth) cfg.onAuth(null);
         return null;
@@ -2589,12 +2708,8 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
     if(!sb || !user) return Promise.resolve({error:"ログインが必要です"});
     var plans = (cfg && cfg.buildSharedPlans) ? cfg.buildSharedPlans() : null;
     if(!plans) return Promise.resolve({skipped:true});
-    var anyLocal = false;
-    ((cfg&&cfg.seasons)||[]).forEach(function(s){
-      var raw = ls(s.key);
-      if(raw){ try{ var o=JSON.parse(raw); for(var k in o){ if(o.hasOwnProperty(k)){ anyLocal=true; break; } } }catch(e){ anyLocal=true; } }
-    });
-    if(!anyLocal) return Promise.resolve({skipped:true});
+    /* この端末でまだ一度も同期していないとき（記録を取り込む前）は、クラウドの共有予定を消さない */
+    if(ls("vegalta-last-uid") !== user.id) return Promise.resolve({skipped:true});
     var nowIso = new Date().toISOString();
     var rows = plans.map(function(p){ return {user_id:user.id, match_id:p.match_id, status:p.status, plan:p.plan, updated_at:nowIso}; });
     var up = rows.length ? sb.from("shared_plans").upsert(rows, {onConflict:"user_id,match_id"}) : Promise.resolve({error:null});
@@ -2621,7 +2736,8 @@ window.JAPAN_MAP_SVG = "<svg class=\"geolonia-svg-map\" viewBox=\"0 0 1000 1000\
 
   window.VGSync = {
     configure: configure, load: load,
-    sync: function(){ return reconcile(); }, schedulePush: schedulePush,
+    sync: function(){ return reconcile(); }, syncNow: syncNow, schedulePush: schedulePush, stamp: stamp,
+    accessError: function(){ return accessErr; },
     liffId: LIFF_ID, signInWithLine: callLine, validateSession: validateSession,
     signOut: signOut, deleteAccount: deleteAccount,
     setProfile: setProfile, pushShared: pushShared, fetchShared: fetchShared,
@@ -5497,7 +5613,10 @@ class Component extends DCLogic {
   saveRec(rec){
     if(this.props.demoFill) return; /* サンプル表示中は実データを上書きしない */
     var key = this.seasonById(this.state.seasonId).key;
-    this.lsSet(key, JSON.stringify(rec));
+    var prev = {}; try{ prev = JSON.parse(localStorage.getItem(key)||"{}")||{}; }catch(e){}
+    try{ localStorage.setItem(key, JSON.stringify(rec)); }
+    catch(e){ this.toast("端末に保存できませんでした（空き容量やプライベートモードをご確認ください）"); return; }
+    if(window.VGSync && VGSync.stamp) VGSync.stamp(key, prev, rec);
     this.lsSet(key+"::at", String(Date.now()));
     if(window.VGSync && this.state.user) VGSync.schedulePush();
   }
@@ -5553,6 +5672,12 @@ class Component extends DCLogic {
         self.setState({gate:null, gateBusy:false, gateMsg:"", gatePass:""});
       });
     }).catch(function(e){
+      /* 一度ログインした端末で、電波が悪くLINEやサーバーに届かないだけなら、端末の記録でそのまま開く */
+      if(!link && self.ls("vegalta-mode")==="cloud" && self.hasCloudSession() && self.state.gate!=="pending"){
+        self.setState({gate:null, gateBusy:false, gateMsg:"", syncState:"offline"});
+        self.toast("オフラインのため、この端末の記録を表示しています");
+        return;
+      }
       var msg="LINEログインに失敗しました："+String((e && e.message) || e);
       self.setState({gate: self.state.gate || "pick", gateBusy:false, gateMsg:msg, gateMsgOk:false});
     });
@@ -5577,7 +5702,8 @@ class Component extends DCLogic {
           self.lsSet("vegalta-mode","cloud");
           self.ensureName();
           /* 応答が返らないことがあるので、ログインが通った時点で画面を進める */
-          if(self.state.gate) self.setState({gate:null, gateBusy:false, gateMsg:"", gatePass:""});
+          /* 承認待ち画面は、承認が確認できるまで閉じない（ログインの更新のたびに中へ入れてしまわないように） */
+          if(self.state.gate && self.state.gate!=="pending") self.setState({gate:null, gateBusy:false, gateMsg:"", gatePass:""});
         }
       },
       onAccess: function(a){
@@ -5594,8 +5720,10 @@ class Component extends DCLogic {
         }
       },
       onStatus: function(s){
+        var was = self.state.syncState;
         self.setState({syncState:s, syncAt:VGSync.lastSync()});
-        if(s==="error") self.toast("同期できませんでした");
+        /* 失敗が続いても通知は1回だけ（入力のたびに出さない） */
+        if(s==="error" && was!=="error") self.toast("同期できませんでした。通信が戻ったら自動で送ります");
       },
       onReadonly: function(ro){ self.setState({devRO:ro}); },
       onAdopt: function(){ self.setState({rec:self.recFor(self.state.seasonId)}); },
@@ -5764,18 +5892,6 @@ class Component extends DCLogic {
     });
     return this._wallImgP;
   }
-  crestImg(){
-    if(this._crestImg) return Promise.resolve(this._crestImg);
-    if(this._crestImgP) return this._crestImgP;
-    var self=this;
-    this._crestImgP = new Promise(function(res){
-      var im=new Image(); im.crossOrigin="anonymous";
-      im.onload=function(){ self._crestImg=im; res(im); };
-      im.onerror=function(){ res(null); };
-      im.src="img/crest.png";
-    });
-    return this._crestImgP;
-  }
   drawWall(){
     if(this.state.tab!=="wall") return;
     var cv=this.wallRef.current; if(!cv) return;
@@ -5787,7 +5903,7 @@ class Component extends DCLogic {
     cv.__sig=sig;
     var self=this;
     self.setState({wallBusy:true});   /* 画像・フォントの読み込みと描画が終わるまで、読み込みパネルを出す */
-    Promise.all([this.wallImg(), this.crestImg(), this.loadCrests(list), this.loadWallFonts(list)])
+    Promise.all([this.wallImg(), null, this.loadCrests(list), this.loadWallFonts(list)])
       .then(function(im){
         self.paintWall(cv, im[0], im[1], im[2], list, w);
         self.setState({wallBusy:false});
@@ -6895,6 +7011,9 @@ class Component extends DCLogic {
     };
     var self0=this;
     document.addEventListener("visibilitychange", this._accVis);
+    /* オフラインで開いたあと通信が戻ったら、ログインと同期をやり直す */
+    this._online = function(){ if(self0.state.syncState==="offline" && !self0.state.user) self0.lineBoot(); };
+    window.addEventListener("online", this._online);
     if(window.visualViewport){
       window.visualViewport.addEventListener("resize", this._fit);
       window.visualViewport.addEventListener("scroll", this._fit);
@@ -7017,12 +7136,17 @@ class Component extends DCLogic {
   /* 移動・宿泊の計画。r.plan = [{id, o:試合日からの日数, mv:移動する, st:宿泊する, t:[移動手段], n:移動メモ, h:宿泊メモ}]
      同じ日に「移動して泊まる」も1件で書ける。旧形式（r.t/r.tn/r.h/r.hn）しか無い記録は、表示時に試合当日の計画として読み替える */
   planNorm(p){
+    /* 他のメンバーの共有データも通るので、形が崩れていても落ちないようにそろえる */
+    if(!p || typeof p!=="object") p={};
+    var arr=function(v){ return Array.isArray(v) ? v.filter(function(x){ return typeof x==="string"; }) : []; };
+    var str=function(v){ return (typeof v==="string"||typeof v==="number") ? String(v) : ""; };
+    var o=Math.max(-7, Math.min(3, parseInt(p.o,10)||0));
     /* 初期版の {k:"move"|"stay", n} も読めるようにする */
     if(p.mv==null && p.st==null){
       var stay=(p.k==="stay");
-      return {id:p.id, o:p.o||0, mv:!stay, st:stay, t:stay?[]:(p.t||[]).slice(), n:stay?"":(p.n||""), h:stay?(p.n||""):""};
+      return {id:p.id, o:o, mv:!stay, st:stay, t:stay?[]:arr(p.t), n:stay?"":str(p.n), h:stay?str(p.n):""};
     }
-    return {id:p.id, o:p.o||0, mv:!!p.mv, st:!!p.st, t:(p.t||[]).slice(), n:p.n||"", h:p.h||""};
+    return {id:p.id, o:o, mv:!!p.mv, st:!!p.st, t:arr(p.t), n:str(p.n), h:str(p.h)};
   }
   planOf(r){
     r=r||{};
@@ -9026,10 +9150,15 @@ class Component extends DCLogic {
       acctSyncNow: function(){
         self.haptic(12);
         if(!window.VGSync) return;
-        VGSync.sync().then(function(){
+        var was = self.state.syncState;
+        VGSync.syncNow().then(function(r){
           self.setState({rec:self.recFor(self.state.seasonId), syncAt:VGSync.lastSync()});
-          self.toast("同期しました");
-        }).catch(function(){ self.toast("同期できませんでした"); });
+          if(r==="ok") self.toast("同期しました");
+          else if(r==="busy") self.toast("同期中です。少しお待ちください");
+          else if(r==="neterr") self.toast("通信できませんでした。電波の良い場所でお試しください");
+          else if(r==="noaccess") self.toast("同期できるのは承認済みのメンバーだけです");
+          else self.toast("同期できませんでした");
+        }).catch(function(){ if(was==="error") self.toast("同期できませんでした"); });
       },
       /* アカウント削除：確認シートを出し、内容を読んで同意のチェックを入れた時だけ削除できる */
       inLineApp: /Line\//i.test(navigator.userAgent||""),
@@ -9108,7 +9237,8 @@ class Component extends DCLogic {
         if(!window.VGSync) return;
         self.setState({gateBusy:true, gateMsg:""});
         VGSync.checkAccess().then(function(a){
-          if(a && !a.approved) self.setState({gateBusy:false, gateMsg:"まだ承認されていません。承認されるまでお待ちください。", gateMsgOk:false});
+          if(VGSync.accessError()) self.setState({gateBusy:false, gateMsg:"確認できませんでした。通信状況をご確認ください。", gateMsgOk:false});
+          else if(a && !a.approved) self.setState({gateBusy:false, gateMsg:"まだ承認されていません。承認されるまでお待ちください。", gateMsgOk:false});
           else if(!a) self.setState({gateBusy:false, gateMsg:"確認できませんでした。通信状況をご確認ください。", gateMsgOk:false});
         });
       },
