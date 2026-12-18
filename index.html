@@ -5101,7 +5101,8 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
                   <sc-for list="{{ inviteList }}" as="iv" hint-placeholder-count="1">
                     <div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)">
                       <span style="flex:1;min-width:0;font-size:12px;color:rgba(255,255,255,.8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ iv.label }}<span style="color:rgba(255,255,255,.4)">（未使用）</span></span>
-                      <button sc-camel-on-click="{{ iv.onCopy }}" style="flex:none;height:26px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:rgba(255,255,255,.7);font-size:11px;font-weight:700;font-family:inherit;cursor:pointer">リンクをコピー</button>
+                      <button sc-camel-on-click="{{ iv.onLine }}" style="flex:none;height:26px;padding:0 10px;border-radius:9px;border:1px solid rgba(240,198,74,.45);background:linear-gradient(180deg,rgba(240,198,74,.28),rgba(240,198,74,.12));color:#ffeaa8;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">LINEで送る</button>
+                      <button sc-camel-on-click="{{ iv.onCopy }}" style="flex:none;white-space:nowrap;height:26px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:rgba(255,255,255,.7);font-size:11px;font-weight:700;font-family:inherit;cursor:pointer">コピー</button>
                     </div>
                   </sc-for>
                 </div>
@@ -7179,6 +7180,28 @@ class Component extends DCLogic {
     if(!el || el===secs[0]) return;
     var pad=parseFloat(getComputedStyle(main).paddingTop)||0;
     main.scrollTop += el.getBoundingClientRect().top - main.getBoundingClientRect().top - pad - 4;
+  }
+  /* 招待リンクを、案内文を添えてLINEで友だちに送る（LINE内ではトーク選択画面、外ではLINEの共有画面） */
+  shareInvite(url){
+    var self=this;
+    var text="ベガルタの参戦状況をかんたんにメモできるアプリを作ってみました！\n"
+      +"まずは参戦予定を入れてみてください。\n"
+      +"ほかにも便利な機能があるので、ぜひ使ってみてください。\n\n"
+      +"▼このリンクから参加できます（あなた専用の招待リンクです）\n"+url;
+    var fallback=function(){
+      var u="https://line.me/R/share?text="+encodeURIComponent(text);
+      try{ if(window.liff && window.liff.openWindow && self._liffReady){ window.liff.openWindow({url:u, external:false}); return; } }catch(e){}
+      location.href=u;
+    };
+    try{
+      if(window.liff && self._liffReady && window.liff.isApiAvailable && window.liff.isApiAvailable("shareTargetPicker")){
+        window.liff.shareTargetPicker([{type:"text", text:text}]).then(function(res){
+          if(res) self.toast("送りました");
+        }).catch(function(){ fallback(); });
+        return;
+      }
+    }catch(e){}
+    fallback();
   }
   /* 記録の控え（全シーズン）を文字にする／文字から戻す */
   backupText(){
@@ -9425,7 +9448,8 @@ class Component extends DCLogic {
       inviteList: (this.state.invites||[]).filter(function(v){ return !v.used_at; }).map(function(v){
         return {
           label: (v.label || "（名前なし）") + (function(){ var t=(self.state.teams||[]).filter(function(x){ return x.id===v.team_id; })[0]; return t ? " ・"+t.name : ""; })(),
-          onCopy: function(){ self.haptic(8); self.copyText("https://liff.line.me/"+VGSync.liffId+"?invite="+v.token); }
+          onCopy: function(){ self.haptic(8); self.copyText("https://liff.line.me/"+VGSync.liffId+"?invite="+v.token); },
+          onLine: function(){ self.haptic(10); self.shareInvite("https://liff.line.me/"+VGSync.liffId+"?invite="+v.token); }
         };
       }),
       inviteUsedN: (this.state.invites||[]).filter(function(v){ return !!v.used_at; }).length,
