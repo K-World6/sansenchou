@@ -9003,8 +9003,8 @@ class Component extends DCLogic {
       },
       /* アカウント削除：確認シートを出し、内容を読んで同意のチェックを入れた時だけ削除できる */
       inLineApp: /Line\//i.test(navigator.userAgent||""),
-      openLabel: /Android/i.test(navigator.userAgent||"") ? "ブラウザで開く" : "Safariで開く",
-      openHint: /Android/i.test(navigator.userAgent||"") ? "開いたあと、右上のメニュー（︙）から「ホーム画面に追加」できます" : "開いたあと、共有ボタンから「ホーム画面に追加」できます",
+      openLabel: "ブラウザで開く",
+      openHint: "開いたあと、ブラウザの機能でホーム画面に追加できます",
       openInBrowser: function(){
         self.haptic(8);
         var url = location.href.split("#")[0].split("?")[0];
