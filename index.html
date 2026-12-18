@@ -6583,8 +6583,8 @@ class Component extends DCLogic {
       var dy = y - lastY;
       if(dy > 0) acc = (acc < 0 ? 0 : acc) + dy;
       else if(dy < 0) acc = (acc > 0 ? 0 : acc) + dy;
-      if(!self._folded && acc > 12 && y > 48) self._folded = true;
-      else if(self._folded && (acc < -10 || y < 16)) self._folded = false;
+      /* ヘッダーの省略（1段目を畳む動き）は廃止。常に同じ大きさで表示する */
+      self._folded = false;
       lastY = y;
       self.paintFold();
       var e = shell.style;
