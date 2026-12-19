@@ -4119,7 +4119,7 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
     </sc-if>
     <sc-if value="{{ focusOn }}" hint-placeholder-val="{{ false }}">
       <div style="flex:none;display:flex;align-items:center;gap:8px;margin:0 0 9px;animation:vgFocusBar .32s cubic-bezier(.2,.8,.2,1) both">
-        <button sc-camel-on-click="{{ focusClose }}" style="flex:none;height:30px;padding:0 12px 0 8px;display:flex;align-items:center;gap:4px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(9,14,26,.55);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);color:#fff;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer"><span style="font-size:17px;line-height:1;margin-top:-2px">‹</span>全試合</button>
+        <button sc-camel-on-click="{{ focusClose }}" style="flex:none;height:30px;padding:0 12px 0 8px;display:flex;align-items:center;gap:4px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(9,14,26,.55);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);color:#fff;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer"><span style="font-size:17px;line-height:1;margin-top:-2px">‹</span>{{ focusBack }}</button>
         <span style="flex:1;min-width:0;text-align:right;font-size:11px;font-weight:700;letter-spacing:.08em;color:rgba(255,233,172,.85);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.8)">{{ focusTitle }}</span>
       </div>
     </sc-if>
@@ -4302,11 +4302,7 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
                 </div>
               </div>
 
-              <sc-if value="{{ row.showBackCal }}" hint-placeholder-val="{{ false }}">
-                <button sc-camel-on-click="{{ row.onBackCal }}" style="width:100%;height:38px;margin-top:12px;border-radius:12px;border:1px solid {{ row.tkEdge }};background:rgba(255,255,255,.08);color:{{ row.ink }};font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">‹ カレンダーに戻る</button>
-              </sc-if>
 
-              <div sc-camel-on-click="{{ row.onExp }}" style="margin-top:13px;padding-top:11px;border-top:1px dashed {{ row.rule }};text-align:center;font-size:11px;font-weight:800;letter-spacing:.1em;color:{{ row.inkFaint }};cursor:pointer;transition:none">閉じる ▲</div>
             </div>
           </div>
           </div>
@@ -9258,7 +9254,13 @@ class Component extends DCLogic {
       })(),
       focusOn: this.state.tab==="home" && hasFocus,
       focusTitle: (function(){ var r=rows.filter(function(x){ return x.expanded; })[0]; return r ? String(r.comp||"") : ""; })(),
-      focusClose: function(){ self.haptic(6); self.closeFocus(); },
+      focusBack: this.state.backCal ? "カレンダーに戻る" : "全試合",
+      focusClose: function(){
+        self.haptic(6);
+        var bc=self.state.backCal;
+        if(bc){ self.setState({tab:"cal", calId:bc, backCal:null, exp:{}}); return; }
+        self.closeFocus();
+      },
       bulkOn: !!this.state.bulk && tb==="home",
       bulkAttr: (!!this.state.bulk && tb==="home") ? "1" : "0",
       hintOn: !this.state.bulk && !this.state.hintDone && !this.ls("vegalta-hint-card") && !hasFocus,
