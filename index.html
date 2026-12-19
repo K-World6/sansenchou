@@ -3802,6 +3802,10 @@ input::placeholder{color:rgba(255,255,255,.3)}
 @keyframes sheetDown{from{transform:translateY(0)}to{transform:translateY(102%)}}
 @keyframes fadeOut{from{opacity:1}to{opacity:0}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes vgFocusIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes vgFocusBar{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.vg-focus{animation:vgFocusIn .42s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion: reduce){.vg-focus{animation:fadeIn .2s ease-out both}}
 @keyframes cardInA{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes cardInB{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 main>*{animation-name:var(--ta,none);animation-duration:.42s;animation-timing-function:cubic-bezier(.32,.72,0,1);animation-fill-mode:both}
@@ -4087,16 +4091,15 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
         </div>
       </sc-if>
     </div>
-    <sc-if value="{{ openBarOn }}" hint-placeholder-val="{{ false }}">
-      <div style="position:relative;z-index:2;display:flex;align-items:center;gap:7px;margin-top:5px;padding:4px 4px 4px 9px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)">
-        <span style="flex:1;min-width:0;font-size:10px;line-height:1.35;color:rgba(255,255,255,.7)">{{ openHint }}</span>
-        <button sc-camel-on-click="{{ openInBrowser }}" style="flex:none;height:24px;padding:0 10px;border-radius:8px;border:1px solid rgba(240,198,74,.45);background:linear-gradient(180deg,rgba(240,198,74,.26),rgba(240,198,74,.1));color:#ffeaa8;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">{{ openLabel }}</button>
-        <button sc-camel-on-click="{{ openBarClose }}" aria-label="この案内を閉じる" style="flex:none;width:24px;height:24px;border-radius:7px;border:0;background:transparent;color:rgba(255,255,255,.5);font-size:12px;font-family:inherit;cursor:pointer">✕</button>
-      </div>
-    </sc-if>
   </header>
 
   <main ref="{{ scrollRef }}" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;clip-path:polygon(0 calc(var(--clipt, var(--padt, 112px)) - var(--clip-c1,0px)),12px calc(var(--clipt, var(--padt, 112px)) - var(--clip-c1,0px)),var(--clip-x2,13px) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c2,0px)),var(--clip-x3,14px) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c3,0px)),var(--clip-x4,16px) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c4,0px)),var(--clip-x5,19px) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c5,0px)),var(--clip-x6,23px) var(--clipt, var(--padt, 112px)),calc(100% - var(--clip-x6,23px)) var(--clipt, var(--padt, 112px)),calc(100% - var(--clip-x5,19px)) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c5,0px)),calc(100% - var(--clip-x4,16px)) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c4,0px)),calc(100% - var(--clip-x3,14px)) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c3,0px)),calc(100% - var(--clip-x2,13px)) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c2,0px)),calc(100% - 12px) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c1,0px)),100% calc(var(--clipt, var(--padt, 112px)) - var(--clip-c1,0px)),100% 100%,0 100%);padding:var(--padt, 112px) 12px 0;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;--ta:{{ tabAnimName }}">
+    <sc-if value="{{ openBarOn }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:none;display:flex;align-items:center;gap:8px;margin-bottom:5px;padding:4px 4px 4px 11px;border-radius:11px;background:rgba(9,14,26,.62);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)">
+        <span style="flex:1;min-width:0;font-size:10px;line-height:1.35;color:rgba(255,255,255,.7)">{{ openHint }}</span>
+        <button sc-camel-on-click="{{ openInBrowser }}" style="flex:none;height:24px;padding:0 10px;border-radius:8px;border:1px solid rgba(240,198,74,.45);background:linear-gradient(180deg,rgba(240,198,74,.26),rgba(240,198,74,.1));color:#ffeaa8;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">{{ openLabel }}</button>
+      </div>
+    </sc-if>
 
 
     <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
@@ -4113,15 +4116,21 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
         <button sc-camel-on-click="{{ hintClose }}" aria-label="このお知らせを閉じる" style="flex:none;width:30px;height:30px;border-radius:9px;border:0;background:transparent;color:rgba(255,255,255,.55);font-size:15px;font-family:inherit;cursor:pointer">✕</button>
       </div>
     </sc-if>
+    <sc-if value="{{ focusOn }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:none;display:flex;align-items:center;gap:8px;margin:0 0 9px;animation:vgFocusBar .32s cubic-bezier(.2,.8,.2,1) both">
+        <button sc-camel-on-click="{{ focusClose }}" style="flex:none;height:30px;padding:0 12px 0 8px;display:flex;align-items:center;gap:4px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(9,14,26,.55);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);color:#fff;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer"><span style="font-size:17px;line-height:1;margin-top:-2px">‹</span>全試合</button>
+        <span style="flex:1;min-width:0;text-align:right;font-size:11px;font-weight:700;letter-spacing:.08em;color:rgba(255,233,172,.85);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.8)">{{ focusTitle }}</span>
+      </div>
+    </sc-if>
     <sc-for list="{{ rows }}" as="row" hint-placeholder-count="6">
-      <article style="flex:none;position:relative;display:flex;flex-direction:column;background:transparent;margin-bottom:-5px">
+      <article class="{{ row.focusCls }}" style="flex:none;position:relative;display:flex;flex-direction:column;background:transparent;margin-bottom:{{ row.artMb }};filter:{{ row.focusSh }}">
         <div style="position:relative;flex:none;width:100%;display:flex;flex-direction:column;justify-content:center;padding:4px 10px;border-radius:13px;text-shadow:0 1px 2px rgba(0,0,0,.42);background-image:{{ row.tkSurf }};box-shadow:{{ row.liftSh }};transform:{{ row.lift }};transform-origin:center top;-webkit-mask-image:{{ row.tkMask }};-webkit-mask-size:{{ row.tkMaskSize }};-webkit-mask-repeat:{{ row.tkMaskRepeat }};-webkit-mask-composite:source-in;mask-image:{{ row.tkMask }};mask-size:{{ row.tkMaskSize }};mask-repeat:{{ row.tkMaskRepeat }};mask-composite:intersect;transition:none">
 
         <sc-if value="{{ row.isNext }}" hint-placeholder-val="{{ false }}">
           <span class="vg-next" aria-hidden="true"></span>
         </sc-if>
         <sc-if value="{{ row.hasCrest }}" hint-placeholder-val="{{ false }}">
-          <span role="img" aria-label="{{ row.crestLabel }}" style="position:absolute;top:50%;margin-top:-26px;height:52px;right:73px;width:120px;background-image:{{ row.crestBg }};background-size:{{ row.crestSize }};background-position:center;background-repeat:no-repeat;pointer-events:none;filter:grayscale(1) contrast(.92) brightness(1.06);opacity:.4;mix-blend-mode:luminosity"></span>
+          <span role="img" aria-label="{{ row.crestLabel }}" style="position:absolute;top:50%;margin-top:-26px;height:52px;right:73px;width:120px;background-image:{{ row.crestBg }};background-size:{{ row.crestSize }};background-position:center;background-repeat:no-repeat;pointer-events:none;filter:{{ row.crestFx }};opacity:{{ row.crestOp }};mix-blend-mode:{{ row.crestBlend }}"></span>
         </sc-if>
 
         <div sc-camel-on-click="{{ row.onExp }}" role="button" style="position:relative;min-height:52px;display:flex;align-items:center;gap:9px;cursor:pointer">
@@ -4870,7 +4879,7 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
 
   </main>
 
-  <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+  <sc-if value="{{ homeFabOn }}" hint-placeholder-val="{{ true }}">
   <div class="vg-home-actions" style="position:absolute;right:10px;bottom:calc(74px + var(--dockb, env(safe-area-inset-bottom, 0px)));z-index:37;display:flex;flex-direction:row;align-items:center;gap:8px">
     <button sc-camel-on-click="{{ toggleBulk }}" style="height:44px;padding:0 14px;min-width:96px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:{{ bulkBtnBg }};backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.5),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 0 0 0 .5px rgba(255,255,255,.14),0 10px 22px -12px rgba(0,0,0,.7);border:0;color:{{ bulkBtnFg }};font-size:12px;font-weight:700;font-family:inherit;white-space:nowrap;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1)" style-active="transform:scale(.96);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ bulkBtnLabel }}</button>
     <button sc-camel-on-click="{{ jumpTop }}" aria-label="一番上へ" style="width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.09);backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1.4px 0 rgba(255,255,255,.60),inset 0 -1.4px 0 rgba(0,0,0,.34),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.16),inset 0 7px 16px -10px rgba(255,255,255,.20),inset 0 1px 0 rgba(255,255,255,.3);color:rgba(255,255,255,.8);cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.94);transition:transform .09s cubic-bezier(.32,.72,0,1)">
@@ -7238,6 +7247,19 @@ class Component extends DCLogic {
     });
     load.then(function(){ return window.liff.init({liffId:VGSync.liffId}); }).then(function(){ self._liffReady=true; }).catch(function(){}).then(go);
   }
+  /* 参戦帳：カードを開くとその試合だけを表示し、閉じると元の位置の一覧に戻る */
+  openFocus(id){
+    var main=this.scrollRef && this.scrollRef.current;
+    if(main && !Object.keys(this.state.exp||{}).length) this._listTop = main.scrollTop;
+    var e={}; e[id]=1;
+    this.setState({exp:e}, function(){ if(main) main.scrollTop = 0; });
+  }
+  closeFocus(){
+    var main=this.scrollRef && this.scrollRef.current, top=this._listTop||0;
+    this.setState({exp:{}, backCal:null}, function(){
+      if(main){ main.scrollTop = top; requestAnimationFrame(function(){ main.scrollTop = top; }); }
+    });
+  }
   /* 記録の控え（全シーズン）を文字にする／文字から戻す */
   backupText(){
     var out={app:"vegalta-sansenchou", v:1, at:new Date().toISOString(), seasons:{}};
@@ -8940,6 +8962,12 @@ class Component extends DCLogic {
         sealRot: self.sealTilt(m.id, r.s||"")+"deg",
         expanded: isExp,
         collapsed: !isExp,
+        focusCls: isExp ? "vg-focus" : "",
+        artMb: isExp ? "0" : "-5px",
+        focusSh: isExp ? "drop-shadow(0 18px 28px rgba(0,0,0,.55))" : "none",
+        crestFx: isExp ? "saturate(.9) brightness(1.05)" : "grayscale(1) contrast(.92) brightness(1.06)",
+        crestOp: isExp ? ".62" : ".4",
+        crestBlend: isExp ? "normal" : "luminosity",
         showBackCal: (self.state.backCal===m.id) && isExp,
         onBackCal: function(){ self.haptic(8); self.setState({tab:"cal", calId:m.id, backCal:null}); },
         /* クリームの札に載せる濃い文字色（壁紙と同じ対応） */
@@ -8957,11 +8985,8 @@ class Component extends DCLogic {
         total: self.yen(tot),
         onExp: function(ev){
           self.haptic(6);
-          self.setState(function(st){
-            var e = {}; for(var k in st.exp) e[k]=st.exp[k];
-            if(e[m.id]) delete e[m.id]; else e[m.id]=1;
-            return {exp:e};
-          });
+          if(self.state.exp[m.id]) self.closeFocus();
+          else self.openFocus(m.id);
         },
         noPlans: self.planOf(r).length===0,
         onAddPlan: function(){
@@ -9204,7 +9229,7 @@ class Component extends DCLogic {
           /* マップは毎回等倍・中央から始める */
           if(self.state.tab!==t.id) self.setState({tabSeq:(self.state.tabSeq||0)+1});
           /* 開いている画面を閉じてからタブを移す */
-          self.enterAgain({tab:t.id, calId:null, prefSheet:null, sheet:null, sheetOut:false, acct:false, legal:null, shot:null, mapZoom:100, mapPanX:0, mapPanY:0, backCal:null});
+          self.enterAgain({tab:t.id, exp:{}, calId:null, prefSheet:null, sheet:null, sheetOut:false, acct:false, legal:null, shot:null, mapZoom:100, mapPanX:0, mapPanY:0, backCal:null});
           if(self.scrollRef.current) self.scrollRef.current.scrollTop = 0;
           /* カレンダーは今月（無ければ次に試合のある月）から見せる */
           if(t.id==="cal") setTimeout(function(){ self.scrollCalToNow(); }, 60);
@@ -9224,10 +9249,16 @@ class Component extends DCLogic {
     var titles = {dash:"成績サマリー", cal:"カレンダー", map:"参戦マップ", cost:"支出管理", wall:"壁紙生成", comm:"コミュニティ", home:"今週の予定"};
 
     var out = {
-      rows: this.state.bulk ? [] : rows,
+      rows: this.state.bulk ? [] : (function(){
+        var f = rows.filter(function(r){ return r.expanded; });
+        return f.length ? f.slice(0,1) : rows;
+      })(),
+      focusOn: !this.state.bulk && this.state.tab==="home" && rows.some(function(r){ return r.expanded; }),
+      focusTitle: (function(){ var r=rows.filter(function(x){ return x.expanded; })[0]; return r ? String(r.comp||"") : ""; })(),
+      focusClose: function(){ self.haptic(6); self.closeFocus(); },
       bulkOn: !!this.state.bulk && tb==="home",
       bulkAttr: (!!this.state.bulk && tb==="home") ? "1" : "0",
-      hintOn: !this.state.bulk && !this.state.hintDone && !this.ls("vegalta-hint-card"),
+      hintOn: !this.state.bulk && !this.state.hintDone && !this.ls("vegalta-hint-card") && !Object.keys(this.state.exp||{}).length,
       hintClose: function(){ self.haptic(6); self.lsSet("vegalta-hint-card","1"); self.setState({hintDone:true}); },
       bulkRows: bulkRows,
       bulkBtnLabel: this.state.bulk ? "編集を終える" : "一括編集",
@@ -9244,7 +9275,8 @@ class Component extends DCLogic {
       hasScope: (tb==="dash" && this.state.dashView==="att")||tb==="cost"||tb==="map",
       showFilterBtn: !(tb==="dash"||tb==="cost"||tb==="map"||tb==="cal"),
       showAnaBtn: tb==="dash" && this.state.dashView==="ana",
-      nextOn: tb==="home" && !this.state.bulk && !!this.nextInfo(),
+      nextOn: tb==="home" && !this.state.bulk && !Object.keys(this.state.exp||{}).length && !!this.nextInfo(),
+      homeFabOn: tb==="home" && !Object.keys(this.state.exp||{}).length,
       nextWhen: (this.nextInfo()||{}).when||"", nextOpp: (this.nextInfo()||{}).opp||"", nextLeft: (this.nextInfo()||{}).left||"",
       showMonthBtn: tb==="cal",
       monthLabel: (function(){
@@ -9317,8 +9349,7 @@ class Component extends DCLogic {
       inLineApp: /Line\//i.test(navigator.userAgent||""),
       openLabel: "ブラウザで開く",
       openHint: "ブラウザで開くと、ブラウザの機能でブックマークやホーム画面に追加できます",
-      openBarOn: /Line\//.test(navigator.userAgent||"") && !this.state.gate && !this.state.bulk && !this.state.openBarHide && this.ls("vegalta-openbar-hide")!=="1",
-      openBarClose: function(){ self.haptic(8); self.lsSet("vegalta-openbar-hide","1"); self.setState({openBarHide:true}); setTimeout(function(){ self.fitTop(); }, 30); },
+      openBarOn: /Line\//.test(navigator.userAgent||"") && !this.state.gate && !this.state.bulk,
       openInBrowser: function(){
         self.haptic(8);
         var url = location.href.split("#")[0].split("?")[0];
