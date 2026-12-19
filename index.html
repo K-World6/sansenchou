@@ -4261,6 +4261,7 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
                 <sc-for list="{{ row.stats }}" as="st" hint-placeholder-count="4">
                   <button sc-camel-on-click="{{ st.onTap }}" style="height:31px;padding:0 8px;border-radius:3px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;background:{{ st.bg }};color:{{ st.fg }};border:1px solid {{ st.bd }};transition:background .18s, transform .2s cubic-bezier(.32,.72,0,1);transition:background .18s, transform .42s var(--pop)" style-active="transform:scale(.95);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ st.label }}</button>
                 </sc-for>
+                <button sc-camel-on-click="{{ row.onAddPlan }}" style="flex:none;margin-left:auto;height:31px;padding:0 10px;border-radius:8px;border:1px dashed rgba(240,198,74,.55);background:rgba(240,198,74,.1);color:#ffeaa8;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">＋計画</button>
               </div>
 
               <div style="margin-top:8px;padding-top:8px;border-top:1px dashed {{ row.rule }}">
@@ -4297,7 +4298,6 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
                   <sc-for list="{{ row.costs }}" as="cf" hint-placeholder-count="3">
                     <input value="{{ cf.value }}" sc-camel-on-change="{{ cf.onInput }}" inputmode="numeric" maxlength="8" placeholder="{{ cf.ph2 }}" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit;font-variant-numeric:tabular-nums">
                   </sc-for>
-                  <button sc-camel-on-click="{{ row.onAddPlan }}" style="flex:none;width:58px;height:32px;padding:0;border-radius:8px;border:1px dashed rgba(240,198,74,.45);background:rgba(240,198,74,.07);color:#ffeaa8;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">＋計画</button>
                 </div>
               </div>
 
@@ -4334,6 +4334,7 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
                   <button sc-camel-on-click="{{ sb.onTap }}" aria-label="{{ sb.label }}" style="width:24px;height:28px;padding:0;border-radius:7px;border:1px solid {{ sb.bd }};background:{{ sb.bg }};color:{{ sb.fg }};font-size:11px;font-weight:800;font-family:inherit;cursor:pointer">{{ sb.glyph }}</button>
                 </sc-for>
               </div>
+              <button sc-camel-on-click="{{ bk.onAdd }}" style="flex:none;height:28px;padding:0 6px;border-radius:7px;border:1px dashed rgba(240,198,74,.55);background:rgba(240,198,74,.1);color:#ffeaa8;font-size:10.5px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">＋計画</button>
             </div>
             <sc-for list="{{ bk.plans }}" as="pl" hint-placeholder-count="1">
               <div style="display:flex;flex-direction:column;gap:2px;padding:2px 3px 3px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(10,18,36,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)">
@@ -4361,7 +4362,6 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
               <sc-for list="{{ bk.costs }}" as="cs" hint-placeholder-count="3">
                 <input value="{{ cs.value }}" sc-camel-on-change="{{ cs.onInput }}" inputmode="numeric" maxlength="8" placeholder="{{ cs.ph }}" enterkeyhint="done" sc-camel-on-key-down="{{ onDoneKey }}" style="flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);outline:none;color:#fff;font-size:16px;font-family:inherit;font-variant-numeric:tabular-nums">
               </sc-for>
-              <button sc-camel-on-click="{{ bk.onAdd }}" style="flex:none;width:58px;height:30px;padding:0;border-radius:8px;border:1px dashed rgba(240,198,74,.45);background:rgba(240,198,74,.07);color:#ffeaa8;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">＋計画</button>
             </div>
           </div>
         </sc-for>
@@ -9073,7 +9073,7 @@ class Component extends DCLogic {
         date: m.date+"("+dow+")",
         dateInk: self.dateTone(m),
         hasCrest: cf.has, crestBg: cf.bg, crestSize: cf.size||"contain", crestLabel: cf.label,
-        opp: m.opp,
+        opp: self.CITY_SHORT[m.opp]||m.opp,
         hasScore: !!oc, gf: oc ? m.result.gf : "", ga: oc ? m.result.ga : "",
         ocPath: (oc==="draw") ? "M8 1.6L14.6 13.6H1.4Z" : "M1.8 8a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z",
         ocFill: (oc==="lose") ? "#ffffff" : "none",
