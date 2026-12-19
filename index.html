@@ -5095,7 +5095,7 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
                 </div>
                 <div style="display:flex;gap:7px;margin-top:8px">
                   <input value="{{ inviteName }}" sc-camel-on-change="{{ onInviteName }}" maxlength="20" placeholder="招待する人の名前" enterkeyhint="done" style="flex:1;min-width:0;height:34px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);outline:none;color:#fff;font-size:16px;font-family:inherit">
-                  <button sc-camel-on-click="{{ inviteMake }}" style="flex:none;height:34px;padding:0 12px;border-radius:10px;border:1px solid rgba(240,198,74,.45);background:linear-gradient(180deg,rgba(240,198,74,.3),rgba(240,198,74,.12));color:#ffeaa8;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">作ってコピー</button>
+                  <button sc-camel-on-click="{{ inviteMake }}" style="flex:none;height:34px;padding:0 12px;border-radius:10px;border:1px solid rgba(240,198,74,.45);background:linear-gradient(180deg,rgba(240,198,74,.3),rgba(240,198,74,.12));color:#ffeaa8;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">作成</button>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:5px;margin-top:8px">
                   <sc-for list="{{ inviteList }}" as="iv" hint-placeholder-count="1">
@@ -9467,7 +9467,7 @@ class Component extends DCLogic {
         VGSync.createInvite(label, self.state.inviteTeam).then(function(r){
           if(r.error){ self.toast("作れませんでした"); return; }
           self.setState({inviteName:""});
-          self.copyText("https://liff.line.me/"+VGSync.liffId+"?invite="+r.token);
+          self.toast("招待リンクを作成しました。下の一覧から送れます");
           self.loadMembers(false);
         });
       },
