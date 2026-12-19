@@ -4087,6 +4087,13 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
         </div>
       </sc-if>
     </div>
+    <sc-if value="{{ openBarOn }}" hint-placeholder-val="{{ false }}">
+      <div style="position:relative;z-index:2;display:flex;align-items:center;gap:7px;margin-top:5px;padding:4px 4px 4px 9px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)">
+        <span style="flex:1;min-width:0;font-size:10px;line-height:1.35;color:rgba(255,255,255,.7)">{{ openHint }}</span>
+        <button sc-camel-on-click="{{ openInBrowser }}" style="flex:none;height:24px;padding:0 10px;border-radius:8px;border:1px solid rgba(240,198,74,.45);background:linear-gradient(180deg,rgba(240,198,74,.26),rgba(240,198,74,.1));color:#ffeaa8;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap">{{ openLabel }}</button>
+        <button sc-camel-on-click="{{ openBarClose }}" aria-label="この案内を閉じる" style="flex:none;width:24px;height:24px;border-radius:7px;border:0;background:transparent;color:rgba(255,255,255,.5);font-size:12px;font-family:inherit;cursor:pointer">✕</button>
+      </div>
+    </sc-if>
   </header>
 
   <main ref="{{ scrollRef }}" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;clip-path:polygon(0 calc(var(--clipt, var(--padt, 112px)) - var(--clip-c1,0px)),12px calc(var(--clipt, var(--padt, 112px)) - var(--clip-c1,0px)),var(--clip-x2,13px) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c2,0px)),var(--clip-x3,14px) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c3,0px)),var(--clip-x4,16px) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c4,0px)),var(--clip-x5,19px) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c5,0px)),var(--clip-x6,23px) var(--clipt, var(--padt, 112px)),calc(100% - var(--clip-x6,23px)) var(--clipt, var(--padt, 112px)),calc(100% - var(--clip-x5,19px)) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c5,0px)),calc(100% - var(--clip-x4,16px)) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c4,0px)),calc(100% - var(--clip-x3,14px)) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c3,0px)),calc(100% - var(--clip-x2,13px)) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c2,0px)),calc(100% - 12px) calc(var(--clipt, var(--padt, 112px)) - var(--clip-c1,0px)),100% calc(var(--clipt, var(--padt, 112px)) - var(--clip-c1,0px)),100% 100%,0 100%);padding:var(--padt, 112px) 12px 0;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;--ta:{{ tabAnimName }}">
@@ -5008,24 +5015,26 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
               </div>
               <div style="display:flex;flex-direction:column;gap:8px;margin-top:9px">
                 <button sc-camel-on-click="{{ acctSyncNow }}" style="width:100%;height:52px;border-radius:15px;border:1px solid rgba(240,198,74,.4);background:linear-gradient(180deg,rgba(240,198,74,.26),rgba(240,198,74,.1));color:#ffeaa8;font-size:15px;font-weight:800;letter-spacing:.02em;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.975);transition:transform .09s cubic-bezier(.32,.72,0,1)">{{ acctSyncLabel }}</button>
-                <sc-if value="{{ inLineApp }}" hint-placeholder-val="{{ false }}">
-                  <button sc-camel-on-click="{{ openInBrowser }}" style="width:100%;min-height:52px;padding:8px 12px;border-radius:15px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;line-height:1.4">{{ openLabel }}<span style="display:block;font-size:10.5px;font-weight:600;color:rgba(255,255,255,.6)">{{ openHint }}</span></button>
-                </sc-if>
               </div>
               <sc-if value="{{ syncWarnText }}" hint-placeholder-val="{{ false }}">
                 <p style="margin:8px 2px 0;font-size:10.5px;line-height:1.6;color:#f0c27a">{{ syncWarnText }}</p>
               </sc-if>
-              <div style="display:flex;gap:6px;margin-top:10px">
+              <div style="margin-top:12px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)">
+                <div style="font-size:11.5px;font-weight:800;color:#ffe9ac;letter-spacing:.03em">記録の控え</div>
+                <p style="margin:4px 0 0;font-size:10.5px;line-height:1.7;color:rgba(255,255,255,.68)">記録は自動でクラウドに保存されますが、万一に備えて手元に控えを残せます。</p>
+                <p style="margin:2px 0 0;font-size:10.5px;line-height:1.7;color:rgba(255,255,255,.68)">①「記録をコピー」で全シーズンの記録が文字としてコピーされます。<br>② iPhoneのメモや、LINEのKeepメモ（自分だけのトーク）に貼り付けて保存します。<br>③ 戻すときは「控えから戻す」に貼り付けて「戻す」を押します。控えにある試合だけが上書きされ、ほかの試合はそのまま残ります。</p>
+              <div style="display:flex;gap:6px;margin-top:8px">
                 <button sc-camel-on-click="{{ bkCopy }}" style="flex:1;height:34px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(255,255,255,.8);font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer">記録をコピー（控え）</button>
                 <button sc-camel-on-click="{{ bkToggle }}" style="flex:1;height:34px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(255,255,255,.8);font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer">控えから戻す</button>
               </div>
               <sc-if value="{{ bkOpen }}" hint-placeholder-val="{{ false }}">
                 <div style="margin-top:8px;padding:9px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)">
-                  <p style="margin:0 0 6px;font-size:10.5px;line-height:1.6;color:rgba(255,255,255,.65)">「記録をコピー」で控えた文字を貼り付けて「戻す」を押すと、控えの内容で上書きします（控えにない試合はそのまま残ります）。</p>
+                  <p style="margin:0 0 6px;font-size:10.5px;line-height:1.6;color:rgba(255,255,255,.65)">保存しておいた控えの文字を貼り付けて「戻す」を押してください。</p>
                   <textarea value="{{ bkText }}" sc-camel-on-change="{{ bkInput }}" placeholder="ここに貼り付け" style="width:100%;box-sizing:border-box;height:70px;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:#fff;font-size:16px;font-family:inherit;resize:none"></textarea>
                   <button sc-camel-on-click="{{ bkRestore }}" style="width:100%;height:36px;margin-top:6px;border-radius:11px;border:1px solid rgba(240,198,74,.4);background:linear-gradient(180deg,rgba(240,198,74,.24),rgba(240,198,74,.1));color:#ffe9ac;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer">戻す</button>
                 </div>
               </sc-if>
+              </div>
               <button sc-camel-on-click="{{ acctDelete }}" style="height:30px;margin:14px auto 0;padding:0 12px;display:block;border-radius:9px;border:1px solid rgba(192,87,79,.32);background:transparent;color:rgba(210,140,134,.82);font-size:10.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.32,.72,0,1);transition:transform .42s var(--pop)" style-active="transform:scale(.97);transition:transform .09s cubic-bezier(.32,.72,0,1)">アカウントと全記録を削除</button>
             </sc-if>
           </section>
@@ -9307,7 +9316,9 @@ class Component extends DCLogic {
       /* アカウント削除：確認シートを出し、内容を読んで同意のチェックを入れた時だけ削除できる */
       inLineApp: /Line\//i.test(navigator.userAgent||""),
       openLabel: "ブラウザで開く",
-      openHint: "開いたあと、ブラウザの機能でホーム画面に追加できます",
+      openHint: "ブラウザで開くと、ブラウザの機能でブックマークやホーム画面に追加できます",
+      openBarOn: /Line\//.test(navigator.userAgent||"") && !this.state.gate && !this.state.bulk && !this.state.openBarHide && this.ls("vegalta-openbar-hide")!=="1",
+      openBarClose: function(){ self.haptic(8); self.lsSet("vegalta-openbar-hide","1"); self.setState({openBarHide:true}); setTimeout(function(){ self.fitTop(); }, 30); },
       openInBrowser: function(){
         self.haptic(8);
         var url = location.href.split("#")[0].split("?")[0];
