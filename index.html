@@ -4123,7 +4123,7 @@ html.vg-scrolling .vg-ld.vg-orbit>i,html.vg-typing .vg-ld.vg-orbit>i{animation-p
       </div>
     </sc-if>
     <sc-for list="{{ rows }}" as="row" hint-placeholder-count="6">
-      <article class="{{ row.focusCls }}" style="flex:none;position:relative;display:flex;flex-direction:column;background:transparent;margin-bottom:{{ row.artMb }};filter:{{ row.focusSh }}">
+      <article class="{{ row.focusCls }}" style="flex:none;position:relative;display:flex;flex-direction:column;background:transparent;margin-bottom:{{ row.artMb }}">
         <div style="position:relative;flex:none;width:100%;display:flex;flex-direction:column;justify-content:center;padding:4px 10px;border-radius:13px;text-shadow:0 1px 2px rgba(0,0,0,.42);background-image:{{ row.tkSurf }};box-shadow:{{ row.liftSh }};transform:{{ row.lift }};transform-origin:center top;-webkit-mask-image:{{ row.tkMask }};-webkit-mask-size:{{ row.tkMaskSize }};-webkit-mask-repeat:{{ row.tkMaskRepeat }};-webkit-mask-composite:source-in;mask-image:{{ row.tkMask }};mask-size:{{ row.tkMaskSize }};mask-repeat:{{ row.tkMaskRepeat }};mask-composite:intersect;transition:none">
 
         <sc-if value="{{ row.isNext }}" hint-placeholder-val="{{ false }}">
@@ -8074,6 +8074,7 @@ class Component extends DCLogic {
         var id=self.state.calId;
         self.haptic(12);
         var e={}; e[id]=1;
+        self._listTop = 0;
         self.setState({calId:null, tab:"home", filter:"all", exp:e, justStamped:id, backCal:id});
       }
     };
@@ -8964,7 +8965,6 @@ class Component extends DCLogic {
         collapsed: !isExp,
         focusCls: isExp ? "vg-focus" : "",
         artMb: isExp ? "0" : "-5px",
-        focusSh: isExp ? "drop-shadow(0 18px 28px rgba(0,0,0,.55))" : "none",
         crestFx: isExp ? "saturate(.9) brightness(1.05)" : "grayscale(1) contrast(.92) brightness(1.06)",
         crestOp: isExp ? ".62" : ".4",
         crestBlend: isExp ? "normal" : "luminosity",
@@ -9246,6 +9246,8 @@ class Component extends DCLogic {
         onTap: function(){ if(self.state.scope===x.k) return; self.haptic(8); self.enterAgain({scope:x.k}); }};
     });
     var tb = desktopLayout && this.state.tab === "wall" ? "home" : this.state.tab;
+    /* 参戦帳で1試合だけを開いている（今のフィルターで見えている試合に限る） */
+    var hasFocus = !this.state.bulk && rows.some(function(r){ return r.expanded; });
     var titles = {dash:"成績サマリー", cal:"カレンダー", map:"参戦マップ", cost:"支出管理", wall:"壁紙生成", comm:"コミュニティ", home:"今週の予定"};
 
     var out = {
@@ -9253,12 +9255,12 @@ class Component extends DCLogic {
         var f = rows.filter(function(r){ return r.expanded; });
         return f.length ? f.slice(0,1) : rows;
       })(),
-      focusOn: !this.state.bulk && this.state.tab==="home" && rows.some(function(r){ return r.expanded; }),
+      focusOn: this.state.tab==="home" && hasFocus,
       focusTitle: (function(){ var r=rows.filter(function(x){ return x.expanded; })[0]; return r ? String(r.comp||"") : ""; })(),
       focusClose: function(){ self.haptic(6); self.closeFocus(); },
       bulkOn: !!this.state.bulk && tb==="home",
       bulkAttr: (!!this.state.bulk && tb==="home") ? "1" : "0",
-      hintOn: !this.state.bulk && !this.state.hintDone && !this.ls("vegalta-hint-card") && !Object.keys(this.state.exp||{}).length,
+      hintOn: !this.state.bulk && !this.state.hintDone && !this.ls("vegalta-hint-card") && !hasFocus,
       hintClose: function(){ self.haptic(6); self.lsSet("vegalta-hint-card","1"); self.setState({hintDone:true}); },
       bulkRows: bulkRows,
       bulkBtnLabel: this.state.bulk ? "編集を終える" : "一括編集",
@@ -9275,8 +9277,8 @@ class Component extends DCLogic {
       hasScope: (tb==="dash" && this.state.dashView==="att")||tb==="cost"||tb==="map",
       showFilterBtn: !(tb==="dash"||tb==="cost"||tb==="map"||tb==="cal"),
       showAnaBtn: tb==="dash" && this.state.dashView==="ana",
-      nextOn: tb==="home" && !this.state.bulk && !Object.keys(this.state.exp||{}).length && !!this.nextInfo(),
-      homeFabOn: tb==="home" && !Object.keys(this.state.exp||{}).length,
+      nextOn: tb==="home" && !this.state.bulk && !hasFocus && !!this.nextInfo(),
+      homeFabOn: tb==="home" && !hasFocus,
       nextWhen: (this.nextInfo()||{}).when||"", nextOpp: (this.nextInfo()||{}).opp||"", nextLeft: (this.nextInfo()||{}).left||"",
       showMonthBtn: tb==="cal",
       monthLabel: (function(){
